@@ -1,0 +1,19 @@
+# Installed packages (pnpm downloads these, so they can be rebuilt with "pnpm install")
+node_modules/
+
+# TypeScript build output
+dist/
+
+# Turborepo cache
+.turbo/
+
+# Secret config files
+.env
+!.env.example
+
+# Log files
+*.log
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
