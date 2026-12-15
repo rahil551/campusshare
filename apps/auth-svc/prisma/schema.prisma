@@ -1,0 +1,40 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  STAFF
+  FACULTY
+  ADMIN
+}
+
+model Account {
+  id            String   @id @default(uuid()) @db.Uuid
+  email         String   @unique
+  provider      String
+  providerSub   String
+  role          Role     @default(STUDENT)
+  createdAt     DateTime @default(now())
+  lastLoginAt   DateTime?
+  refreshTokens RefreshToken[]
+
+  @@unique([provider, providerSub])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountId String    @db.Uuid
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([accountId])
+}

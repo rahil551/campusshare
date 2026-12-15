@@ -9,3 +9,6 @@ CREATE DATABASE user_db OWNER user_svc;
 -- File service
 CREATE USER file_svc WITH PASSWORD 'file_dev_pw';
 CREATE DATABASE file_db OWNER file_svc;
+
+
+ALTER USER auth_svc CREATEDB;
