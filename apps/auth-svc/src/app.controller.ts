@@ -1,9 +1,12 @@
 import { Controller, Get } from '@nestjs/common';
 import { AppService } from './app.service.js';
+import { PrismaService } from './prisma/prisma.service.js';
 
 @Controller()
 export class AppController {
-  constructor(private readonly appService: AppService) {}
+  constructor(private readonly appService: AppService,
+    private readonly prismaService: PrismaService
+  ) {}
 
   @Get()
   getHello(): string {
@@ -12,7 +15,9 @@ export class AppController {
 
 
   @Get('health')
-  getHealth(): { status: string } {
-    return { status: 'OK' };
+ async gethealth(): Promise<{ status: string; db: string }> {
+      await this.prismaService.$queryRaw`SELECT 1`;
+      return { status: 'OK', db: 'Connected' };
+   
   }
 }
