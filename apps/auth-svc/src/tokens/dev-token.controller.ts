@@ -1,13 +1,13 @@
 import { Body, Controller, NotFoundException, Post } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { AccountsService } from '../accounts/accounts.service.js';
 import { TokensService } from './tokens.service.js';
 
 @Controller('dev')
 export class DevTokenController {
   constructor(
     private readonly config: ConfigService,
-    private readonly prisma: PrismaService,
+    private readonly accounts: AccountsService,
     private readonly tokens: TokensService,
   ) {}
 
@@ -17,15 +17,10 @@ export class DevTokenController {
       throw new NotFoundException();
     }
 
-    const account = await this.prisma.account.upsert({
-      where: { email: body.email },
-      update: { lastLoginAt: new Date() },
-      create: {
-        email: body.email,
-        provider: 'dev',
-        providerSub: body.email,
-        lastLoginAt: new Date(),
-      },
+    const account = await this.accounts.signIn({
+      provider: 'dev',
+      providerSub: body.email.trim().toLowerCase(),
+      email: body.email,
     });
 
     return this.tokens.issuePair(account);

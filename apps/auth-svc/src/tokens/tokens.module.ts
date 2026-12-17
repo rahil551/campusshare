@@ -3,9 +3,10 @@ import { KeysModule } from '../keys/keys.module.js';
 import { DevTokenController } from './dev-token.controller.js';
 import { TokensService } from './tokens.service.js';
 import { AuthController } from './auth.controller.js';
+import { AccountsModule } from '../accounts/accounts.module.js';
 
 @Module({
-  imports: [KeysModule],
+  imports: [KeysModule, AccountsModule],
   controllers: [DevTokenController,AuthController],
   providers: [TokensService],
   exports: [TokensService],

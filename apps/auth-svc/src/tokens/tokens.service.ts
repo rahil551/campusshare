@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 const ACCESS_TOKEN_TTL = '15m';
 const REFRESH_TOKEN_DAYS = 30;
 
-type TokenAccount = { id: string; email: string; role: string };
+type TokenAccount = { id: string; email: string; role: string; collegeId: string};
 
 @Injectable()
 export class TokensService {
@@ -17,7 +17,7 @@ export class TokensService {
   ) {}
 
   async issueAccessToken(account: TokenAccount): Promise<string> {
-    return new SignJWT({ email: account.email, role: account.role })
+    return new SignJWT({ email: account.email, role: account.role, collegeId: account.collegeId })
       .setProtectedHeader({ alg: 'RS256', kid: this.keys.kid })
       .setSubject(account.id)
       .setIssuer('campusshare-auth')
