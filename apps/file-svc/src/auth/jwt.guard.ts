@@ -7,6 +7,7 @@ export interface AuthUser {
   userId: string;
   email: string;
   role: string;
+  collegeId: string; // new
 }
 
 @Injectable()
@@ -28,7 +29,12 @@ export class JwtGuard implements CanActivate {
         audience: 'campusshare',
         algorithms: ['RS256'],
       });
-      req.user = { userId: payload.sub as string, email: payload.email as string, role: payload.role as string };
+      req.user = {
+        userId: payload.sub as string,
+        email: payload.email as string,
+        role: payload.role as string,
+        collegeId: payload.collegeId as string, // new
+      };
     } catch {
       throw new UnauthorizedException();
     }
