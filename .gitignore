@@ -19,3 +19,12 @@ dist/
 Thumbs.db
 
 src/generated/
+keys/
+
+
+# Private signing keys: NEVER commit
+apps/*/keys/
+*.pem
+
+# TypeScript build cache
+*.tsbuildinfo

@@ -15,16 +15,19 @@ enum Role {
 }
 
 model Account {
-  id            String   @id @default(uuid()) @db.Uuid
-  email         String   @unique
+  id            String         @id @default(uuid()) @db.Uuid
+  email         String         @unique
   provider      String
   providerSub   String
-  role          Role     @default(STUDENT)
-  createdAt     DateTime @default(now())
+  role          Role           @default(STUDENT)
+  createdAt     DateTime       @default(now())
   lastLoginAt   DateTime?
   refreshTokens RefreshToken[]
+  college       College        @relation(fields: [collegeId], references: [id])
+  collegeId     String         @db.Uuid
 
   @@unique([provider, providerSub])
+  @@index([collegeId])
 }
 
 model RefreshToken {
@@ -37,4 +40,13 @@ model RefreshToken {
   createdAt DateTime  @default(now())
 
   @@index([accountId])
+}
+
+model College {
+  id        String    @id @default(uuid()) @db.Uuid
+  slug      String    @unique
+  name      String
+  domain    String    @unique
+  createdAt DateTime  @default(now())
+  accounts  Account[]
 }
