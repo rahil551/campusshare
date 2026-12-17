@@ -28,9 +28,6 @@ export class DevTokenController {
       },
     });
 
-    return {
-      accessToken: await this.tokens.issueAccessToken(account),
-      refreshToken: await this.tokens.issueRefreshToken(account.id),
-    };
+    return this.tokens.issuePair(account);
   }
 }
