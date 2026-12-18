@@ -1,4 +1,8 @@
-import { NavLink, Outlet } from 'react-router';
+import { Navigate, NavLink, Outlet } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { getMe } from '../api/me';
+import { UnauthorizedError } from '../api/errors';
+import LoadError from './LoadError';
 
 const links = [
   { to: '/', label: 'Library', end: true },
@@ -8,31 +12,44 @@ const links = [
 ];
 
 export default function Layout() {
+  const me = useQuery({ queryKey: ['me'], queryFn: getMe });
+
+  // Not signed in: go to the sign-in page.
+  if (me.error instanceof UnauthorizedError) return <Navigate to="/login" replace />;
+
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900">
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <span className="text-lg font-semibold">CampusShare</span>
-          <nav aria-label="Main" className="flex flex-wrap gap-1">
-            {links.map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                end={l.end}
-                className={({ isActive }) =>
-                  `rounded-md px-3 py-2 text-sm ${
-                    isActive ? 'bg-blue-700 text-white' : 'text-gray-700 hover:bg-gray-100'
-                  }`
-                }
-              >
-                {l.label}
-              </NavLink>
-            ))}
-          </nav>
+          {me.isSuccess && (
+            <nav aria-label="Main" className="flex flex-wrap gap-1">
+              {links.map((l) => (
+                <NavLink
+                  key={l.to}
+                  to={l.to}
+                  end={l.end}
+                  className={({ isActive }) =>
+                    `rounded-md px-3 py-2 text-sm ${
+                      isActive ? 'bg-blue-700 text-white' : 'text-gray-700 hover:bg-gray-100'
+                    }`
+                  }
+                >
+                  {l.label}
+                </NavLink>
+              ))}
+            </nav>
+          )}
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
-        <Outlet />
+        {me.isPending ? (
+          <div className="h-40 rounded-lg bg-gray-200 motion-safe:animate-pulse" aria-busy="true" aria-label="Loading" />
+        ) : me.isError ? (
+          <LoadError onRetry={() => me.refetch()} />
+        ) : (
+          <Outlet />
+        )}
       </main>
     </div>
   );

@@ -6,11 +6,27 @@ export const ME_ID = 'u1';
 
 export const mockProfile: Profile = {
   id: ME_ID,
-  email: 'priya.sharma@college.edu.in',
+  email: 't24cs001@nitm.ac.in',
   role: 'STUDENT',
   displayName: 'Priya Sharma',
   department: 'Computer Science',
   semester: 3,
+};
+
+// Who is signed in, kept in sessionStorage so a page refresh keeps you signed in.
+// Closing the tab signs you out.
+const SESSION_KEY = 'campusshare.mockSession';
+
+export const mockSession = {
+  get email(): string | null {
+    return sessionStorage.getItem(SESSION_KEY);
+  },
+  start(email: string) {
+    sessionStorage.setItem(SESSION_KEY, email);
+  },
+  end() {
+    sessionStorage.removeItem(SESSION_KEY);
+  },
 };
 
 const MB = 1024 * 1024;

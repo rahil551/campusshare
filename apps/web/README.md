@@ -5,6 +5,7 @@ Built with React 19, TypeScript, Vite, React Router, TanStack Query and Tailwind
 
 Right now the app runs on **mock data** (fake files and a fake user kept in memory),
 so you can click through every screen without the backend running.
+Sign in with any `@nitm.ac.in` email and any password, or press **Continue with Google**.
 
 ## How to start
 
@@ -52,3 +53,11 @@ Each step is one commit, so `git log` shows the same story.
    double-encoded, so the Upload page showed `Chooseâ€¦` instead of `Choose…`.
    All files are UTF-8 again, and `.editorconfig` tells VS Code to keep them that way.
    Tip: don't save source files with PowerShell `Set-Content`; it uses the wrong encoding.
+7. **Sign-in page**: Microsoft sign-in removed. Two ways in:
+   - **Continue with Google**, for NITM Google accounts.
+   - **Email and password**. Only emails ending in exactly `@nitm.ac.in` are accepted,
+     for example `T24cs001@nitm.ac.in` (letter case doesn't matter). Look-alikes such as
+     `a@nitm.ac.in.evil.com` or `a@gmail.com` get a clear error. The rule is `isCollegeEmail`
+     in `src/api/auth.ts`; the domain is `COLLEGE_DOMAIN` in `src/constants.ts`.
+   - Every screen now needs you to be signed in: if you aren't, the app sends you to `/login`.
+     In mock mode any password works and you stay signed in until you close the tab or press Sign out.
