@@ -19,7 +19,7 @@ dist/
 Thumbs.db
 
 src/generated/
-keys/
+
 
 
 # Private signing keys: NEVER commit
