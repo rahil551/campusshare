@@ -10,10 +10,13 @@ import { PROGRAMMES } from '../constants';
 import { ordinal, programmeLabel, yearOfStudy } from '../audience';
 import type { Profile as ProfileData, Programme } from '../types';
 import { useToast } from '../toast';
+import { LIVE } from '../api/mode';
 import { ui } from '../ui';
 
-function semestersFor(programme: Programme): number[] {
-  const years = PROGRAMMES.find((p) => p.value === programme)?.years ?? 4;
+// Semesters to offer: the programme's length, or the longest programme while none is picked.
+function semestersFor(programme: Programme | ''): number[] {
+  const years =
+    PROGRAMMES.find((p) => p.value === programme)?.years ?? Math.max(...PROGRAMMES.map((p) => p.years));
   return Array.from({ length: years * 2 }, (_, i) => i + 1);
 }
 
@@ -40,8 +43,8 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
   const toast = useToast();
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [department, setDepartment] = useState(profile.department);
-  const [programme, setProgramme] = useState<Programme>(profile.programme);
-  const [semester, setSemester] = useState(String(profile.semester));
+  const [programme, setProgramme] = useState<Programme | ''>(profile.programme ?? '');
+  const [semester, setSemester] = useState(profile.semester ? String(profile.semester) : '');
   const [nameError, setNameError] = useState('');
 
   const save = useMutation({
@@ -54,14 +57,14 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
     },
   });
 
+  // Like the sign-in guide: forget everything and go to /login even if the request fails.
   const leave = useMutation({
     mutationFn: signOut,
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.clear();
       toast('Signed out.', 'info');
-      navigate('/login');
+      navigate('/login', { replace: true });
     },
-    onError: () => toast("Couldn't sign out. Try again.", 'error'),
   });
 
   function submit() {
@@ -73,8 +76,8 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
     save.mutate({
       displayName: displayName.trim(),
       department: department.trim(),
-      programme,
-      semester: Number(semester),
+      programme: programme || null,
+      semester: semester ? Number(semester) : null,
     });
   }
 
@@ -97,7 +100,9 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             <p className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
               <span className="rounded-full bg-white px-3 py-1 text-ink">{role}</span>
               <span className="rounded-full bg-emerald px-3 py-1 text-emerald-ink">
-                {programmeLabel(profile.programme)} · {ordinal(yearOfStudy(profile.semester))} year
+                {profile.programme && profile.semester
+                  ? `${programmeLabel(profile.programme)} · ${ordinal(yearOfStudy(profile.semester))} year`
+                  : 'Programme not set'}
               </span>
             </p>
           </div>
@@ -147,13 +152,14 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
                   id="programme"
                   value={programme}
                   onChange={(e) => {
-                    const next = e.target.value as Programme;
+                    const next = e.target.value as Programme | '';
                     setProgramme(next);
                     // M.Tech has 4 semesters: don't keep semester 7 from B.Tech.
                     const max = semestersFor(next).length;
                     if (Number(semester) > max) setSemester(String(max));
                   }}
                 >
+                  {!programme && <option value="">Choose…</option>}
                   {PROGRAMMES.map((p) => (
                     <option key={p.value} value={p.value}>{p.label}</option>
                   ))}
@@ -168,12 +174,13 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
                   onChange={(e) => setSemester(e.target.value)}
                   aria-describedby="semester-help"
                 >
+                  {!semester && <option value="">Choose…</option>}
                   {semestersFor(programme).map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </Select>
                 <p id="semester-help" className={ui.hint}>
-                  That's {ordinal(yearOfStudy(Number(semester)))} year
+                  {semester ? `That's ${ordinal(yearOfStudy(Number(semester)))} year` : 'Pick your current semester'}
                 </p>
               </div>
             </div>
@@ -195,6 +202,12 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
                 </p>
               )}
             </div>
+            {LIVE && (
+              <p className={ui.hint}>
+                These details are saved on this device for now. Your account itself comes from your
+                college Google sign-in.
+              </p>
+            )}
           </fieldset>
         </form>
       </section>

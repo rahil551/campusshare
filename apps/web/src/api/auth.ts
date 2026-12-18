@@ -20,10 +20,8 @@ export class SignInError extends Error {
   }
 }
 
-// Later: POST /auth/login with { email, password }.
-// The BFF checks the password and that the email's domain belongs to a college on
-// CampusShare, then sets the session cookie.
-// 401 -> wrong email or password, 403 -> the college isn't on CampusShare.
+// Mock mode only: the backend has no password sign-in yet, so the email form is hidden
+// in live mode. If the auth service adds it, this becomes a POST to the BFF.
 export async function signInWithEmail(email: string, password: string): Promise<void> {
   if (!isEmail(email)) throw new SignInError('credentials');
   if (!password) throw new SignInError('credentials');
@@ -32,13 +30,12 @@ export async function signInWithEmail(email: string, password: string): Promise<
   mockSession.start(email.trim().toLowerCase());
 }
 
-// Later: send the browser to the BFF, which runs Google sign-in and then checks the
-// account's email domain against the college list:
-//   window.location.assign('/auth/login?provider=google');
-// If the Google account's college isn't on CampusShare, the BFF sends the browser
-// back to /login?error=college.
-//
-// Mock: sign in as the sample student and go straight into the app.
+// Live mode: "Continue with Google" is a plain link to this BFF route. The BFF sends the
+// browser to Google, back to /auth/callback, checks the college list, sets the HttpOnly
+// cs_sid cookie and returns to / (or to /login?error=college|expired|failed).
+export const GOOGLE_LOGIN_URL = '/auth/login';
+
+// Mock mode: sign in as the sample student and go straight into the app.
 export function startGoogleLogin(enterApp: () => void): void {
   mockSession.start(mockProfile.email);
   enterApp();

@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { isEmail, signInWithEmail, SignInError, startGoogleLogin } from '../api/auth';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { GOOGLE_LOGIN_URL, isEmail, signInWithEmail, SignInError, startGoogleLogin } from '../api/auth';
+import { getMe } from '../api/me';
+import { LIVE } from '../api/mode';
 import Logo from '../components/Logo';
 import { AlertIcon, EyeIcon } from '../components/icons';
 import { ui } from '../ui';
 
-// Errors the BFF can send back in the URL after Google sign-in: /login?error=domain
+// Errors the BFF sends back after Google sign-in, as /login?error=<code>
+// (wording from the team's sign-in guide). Unknown codes show the general message.
 const REDIRECT_ERRORS: Record<string, string> = {
-  college: "That Google account isn't from a college on CampusShare. Use your college Google account.",
-  cancelled: "Sign-in was cancelled. Try again when you're ready.",
-  failed: 'Sign-in failed. Please try again.',
+  college: 'Only verified college emails can sign in. Use your college Google account.',
+  expired: 'Your sign-in timed out. Please try again.',
+  failed: "Sign-in didn't work. Please try again.",
 };
 
 const SIGN_IN_ERRORS: Record<SignInError['reason'], string> = {
@@ -23,7 +26,9 @@ export default function Login() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const redirectError = REDIRECT_ERRORS[params.get('error') ?? ''];
+  const errorCode = params.get('error');
+  const redirectError = errorCode ? (REDIRECT_ERRORS[errorCode] ?? REDIRECT_ERRORS.failed) : '';
+  const me = useQuery({ queryKey: ['me'], queryFn: getMe });
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -64,6 +69,9 @@ export default function Login() {
         : '';
   const busy = emailSignIn.isPending;
 
+  // Already signed in: go to the app.
+  if (me.data) return <Navigate to="/" replace />;
+
   return (
     <div className="grid min-h-screen bg-paper lg:grid-cols-[1.05fr_1fr]">
       <BrandPanel />
@@ -76,7 +84,9 @@ export default function Login() {
           </div>
 
           <h1 className="mt-10 text-[34px] leading-tight font-extrabold tracking-tight lg:mt-0">Welcome back</h1>
-          <p className="mt-2 text-muted">Sign in with your college account.</p>
+          <p className="mt-2 text-muted">
+            {LIVE ? 'Use your college Google account.' : 'Sign in with your college account.'}
+          </p>
 
           {(redirectError || failure) && (
             <div
@@ -88,6 +98,9 @@ export default function Login() {
             </div>
           )}
 
+          {/* Email + password exists only in mock mode: the backend has no password sign-in yet. */}
+          {!LIVE && (
+          <>
           <form
             noValidate
             onSubmit={(e) => {
@@ -154,15 +167,26 @@ export default function Login() {
             <span className="h-[1.5px] flex-1 bg-ink/15" />
           </div>
 
-          <button
-            type="button"
-            onClick={() => startGoogleLogin(enterApp)}
-            disabled={busy}
-            className={`${ui.outline} w-full`}
-          >
-            <GoogleMark />
-            Continue with Google
-          </button>
+          </>
+          )}
+
+          {LIVE ? (
+            // A real link, never fetch: Google sign-in needs a full-page redirect.
+            <a href={GOOGLE_LOGIN_URL} className={`${ui.primary} mt-8 w-full`}>
+              <GoogleMark />
+              Continue with Google
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => startGoogleLogin(enterApp)}
+              disabled={busy}
+              className={`${ui.outline} w-full`}
+            >
+              <GoogleMark />
+              Continue with Google
+            </button>
+          )}
         </div>
       </main>
     </div>

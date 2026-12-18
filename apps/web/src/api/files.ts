@@ -3,15 +3,22 @@
 import type { Access, CrunchItem, FileItem } from '../types';
 import { canSee } from '../audience';
 import { UnauthorizedError } from './errors';
-import { currentCollege, ME_ID, mockDownloadedByMe, mockFiles, mockProfile, mockWeeklyDownloads } from './mock';
+import { currentCollege, ME_ID, MOCK_COLLEGES, mockDownloadedByMe, mockFiles, mockProfile, mockWeeklyDownloads } from './mock';
+import { LIVE } from './mode';
 import type { MockFile } from './mock';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 // Only the signed-in student's college. Like file-svc, every query is limited to the
 // college from the session, so no college ever sees another college's files.
+// Live mode: sign-in is real, but files don't go through the BFF yet, so every screen
+// shows the demo college's sample files until the file routes are added.
+function demoCollege() {
+  return LIVE ? MOCK_COLLEGES[0] : currentCollege();
+}
+
 function collegeFiles(): MockFile[] {
-  const college = currentCollege();
+  const college = demoCollege();
   if (!college) throw new UnauthorizedError();
   return mockFiles.filter((f) => f.collegeId === college.id);
 }
@@ -69,7 +76,7 @@ export function uploadFile(
   file: File,
   onProgress: (percent: number) => void,
 ): Promise<FileItem> {
-  const college = currentCollege();
+  const college = demoCollege();
   if (!college) return Promise.reject(new UnauthorizedError());
   return new Promise((resolve) => {
     let percent = 0;

@@ -52,6 +52,7 @@ export type Profile = {
   role: 'STUDENT' | 'STAFF' | 'FACULTY' | 'ADMIN';
   displayName: string;
   department: string;
-  programme: Programme;
-  semester: number;
+  // null until the student sets it on the Profile page.
+  programme: Programme | null;
+  semester: number | null;
 };

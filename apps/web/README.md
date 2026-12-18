@@ -21,6 +21,16 @@ pnpm --filter web dev
 
 Open http://localhost:5173.
 
+### Mock or live
+
+The app runs in one of two modes, chosen by `VITE_API` in `apps/web/.env.local`
+(copy `.env.example`; restart the dev server after changing it):
+
+| Mode | What you get | Needs |
+| --- | --- | --- |
+| `mock` (default) | Fake data. Sign in with email + password or Google, no servers. | Nothing |
+| `live` | Real sign-in through the BFF: **Continue with Google** only. Files are still demo data. | Auth service (3001) and BFF (3000) running, your college email on the Google test-user list |
+
 Other commands:
 
 | Command | What it does |
@@ -150,6 +160,23 @@ Each step is one commit, so `git log` shows the same story.
     - Mock data has two demo colleges in `src/api/mock.ts` (`MOCK_COLLEGES`). Every sample file
       belongs to NIT Meghalaya, so an `@example.edu` account starts with an empty Library.
       The demo has one sample person, so the name stays the same whichever email you use.
+19. **Real sign-in through the BFF** (the team's "Frontend sign-in guide", 19 Dec 2026), in live mode:
+    - **Continue with Google** is a plain link to `/auth/login` (never `fetch`). The BFF handles Google,
+      `/auth/callback` and the HttpOnly `cs_sid` cookie, then returns to `/` or `/login?error=college|expired|failed`,
+      which show the guide's messages (unknown codes show the general one).
+    - `GET /api/me` decides who is signed in (200 = signed in, 401 = sign-in page), at most every 5 minutes.
+      Signed-in users who open `/login` go straight to the app.
+    - **Sign out** posts to `/auth/logout`, forgets everything cached and goes to `/login`, even if the request fails.
+    - Any 401 from any request (session ended elsewhere) clears the cache and returns to `/login` (`src/main.tsx`).
+    - One helper for every call, `src/api/http.ts`: relative URLs, cookie only. The app never stores a token,
+      never sends an Authorization header, never calls the services on 3001/3003 directly, and never sends `collegeId`.
+    - The email + password form exists **only in mock mode**: the backend has no password sign-in.
+    - `/api/me` only returns id, email, role and collegeId. Until a profile service exists, name, department,
+      programme and semester are kept in this browser (Profile page says so), and screens say "your college".
+    - Files don't go through the BFF yet, so live mode still shows the demo files.
+    - Tested against a stand-in BFF that follows the guide: all seven checks on the guide's test list pass
+      (signed-out redirect, Google sign-in lands on `/`, refresh keeps you in, Gmail gets `error=college`,
+      logout and back button, no token in storage and `cs_sid` unreadable by scripts, no requests to 3000/3001).
 
 ## Connecting the real backend
 
@@ -159,7 +186,8 @@ mock body of each function with a `fetch` to that endpoint; the screens don't ch
 In development, Vite already forwards `/api` and `/auth` to the BFF on `http://localhost:3000`
 (`vite.config.ts`).
 
-**Status on 18 Dec 2026:** the web app can't go live yet, because there is no BFF on port 3000
+**Status on 19 Dec 2026:** sign-in is wired to the BFF contract (step 19), but the BFF on `dev` only has a
+health check so far; the routes below are still needed. Earlier status: there was no BFF on port 3000
 and no real sign-in. What exists on `dev` and what's missing:
 
 | The web app needs | Endpoint (through the BFF) | On `dev` today |

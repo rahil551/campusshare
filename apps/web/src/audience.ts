@@ -69,7 +69,8 @@ export function canSee(file: FileItem, viewer: Pick<Profile, 'id' | 'programme' 
   if (file.ownerId === viewer.id) return true;
   if (file.visibility !== 'PUBLIC' || file.status !== 'READY') return false;
   const { programmes, yearOfStudy: year } = file.audience;
-  if (programmes.length && !programmes.includes(viewer.programme)) return false;
-  if (year && year !== yearOfStudy(viewer.semester)) return false;
+  // A student who hasn't set their programme or semester can't match a limited audience.
+  if (programmes.length && (!viewer.programme || !programmes.includes(viewer.programme))) return false;
+  if (year && (viewer.semester === null || year !== yearOfStudy(viewer.semester))) return false;
   return true;
 }
