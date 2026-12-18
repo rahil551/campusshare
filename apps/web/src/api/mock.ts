@@ -31,7 +31,7 @@ export const mockSession = {
 };
 
 const MB = 1024 * 1024;
-const ALL: Audience = { programme: null, yearOfStudy: null };
+const ALL: Audience = { programmes: [], yearOfStudy: null };
 
 export const mockFiles: FileItem[] = [
   {
@@ -62,13 +62,13 @@ export const mockFiles: FileItem[] = [
     id: 'f5', ownerId: 'u2', ownerName: 'Arjun Das',
     title: 'Computer Networks 2023 mid-sem', subject: 'Computer Networks', courseCode: 'CS303', year: 2023,
     originalName: 'cn-2023-midsem.pdf', sizeBytes: 0.9 * MB, mimeType: 'application/pdf',
-    visibility: 'PUBLIC', audience: { programme: 'MTECH', yearOfStudy: null }, status: 'READY', createdAt: '2026-12-16T09:00:00Z',
+    visibility: 'PUBLIC', audience: { programmes: ['MTECH', 'PHD'], yearOfStudy: null }, status: 'READY', createdAt: '2026-12-16T09:00:00Z',
   },
   {
     id: 'f6', ownerId: 'u4', ownerName: 'Rohit Singh',
     title: 'Linear algebra problem set', subject: 'Mathematics', courseCode: 'MA201', year: 2024,
     originalName: 'linear-algebra.pdf', sizeBytes: 1.7 * MB, mimeType: 'application/pdf',
-    visibility: 'PUBLIC', audience: { programme: 'BTECH', yearOfStudy: 2 }, status: 'READY', createdAt: '2026-12-16T14:30:00Z',
+    visibility: 'PUBLIC', audience: { programmes: ['BTECH'], yearOfStudy: 2 }, status: 'READY', createdAt: '2026-12-16T14:30:00Z',
   },
   {
     id: 'f7', ownerId: 'u1', ownerName: 'Priya Sharma',

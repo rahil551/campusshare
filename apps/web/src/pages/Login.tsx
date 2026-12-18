@@ -3,8 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { isCollegeEmail, signInWithEmail, SignInError, startGoogleLogin } from '../api/auth';
 import { COLLEGE_DOMAIN, COLLEGE_NAME } from '../constants';
-
-const EXAMPLE_EMAIL = `t24cs001@${COLLEGE_DOMAIN}`;
+import Logo from '../components/Logo';
 
 // Errors the BFF can send back in the URL after Google sign-in: /login?error=domain
 const REDIRECT_ERRORS: Record<string, string> = {
@@ -14,15 +13,13 @@ const REDIRECT_ERRORS: Record<string, string> = {
 };
 
 const SIGN_IN_ERRORS: Record<SignInError['reason'], string> = {
-  domain: `Only ${COLLEGE_NAME} emails can sign in, like ${EXAMPLE_EMAIL}.`,
+  domain: `Use your college email ending in @${COLLEGE_DOMAIN}.`,
   credentials: 'Wrong email or password.',
   failed: 'Sign-in failed. Please try again.',
 };
 
 const input =
-  'w-full rounded-md border border-gray-300 bg-white px-3 py-2 aria-[invalid=true]:border-red-600';
-const googleButton =
-  'flex w-full items-center justify-center gap-3 rounded-md border border-gray-300 bg-white px-4 py-3 font-medium hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-blue-700';
+  'w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-base shadow-sm outline-none transition-colors focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20 aria-[invalid=true]:border-red-600 aria-[invalid=true]:focus:ring-red-600/20';
 
 export default function Login() {
   const [params] = useSearchParams();
@@ -52,7 +49,7 @@ export default function Login() {
     const nextEmailError = !email.trim()
       ? 'Enter your college email.'
       : !isCollegeEmail(email)
-        ? `Use your ${COLLEGE_NAME} email ending in @${COLLEGE_DOMAIN}.`
+        ? SIGN_IN_ERRORS.domain
         : '';
     const nextPasswordError = password ? '' : 'Enter your password.';
     setEmailError(nextEmailError);
@@ -70,100 +67,121 @@ export default function Login() {
   const busy = emailSignIn.isPending;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10 text-gray-900">
-      <div className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-8">
-        <p className="text-lg font-semibold">CampusShare</p>
-        <h1 className="mt-4 text-2xl font-semibold">Sign in</h1>
-        <p className="mt-1 text-sm text-gray-600">
-          Notes and past papers for {COLLEGE_NAME}. Sign in with your college account.
-        </p>
-
-        {(redirectError || failure) && (
-          <div role="alert" className="mt-5 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            {failure || redirectError}
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={() => startGoogleLogin(enterApp)}
-          disabled={busy}
-          className={`mt-6 ${googleButton} disabled:opacity-60`}
-        >
-          <GoogleMark />
-          Continue with Google
-        </button>
-
-        <div className="my-6 flex items-center gap-3 text-xs text-gray-600" aria-hidden="true">
-          <span className="h-px flex-1 bg-gray-200" />
-          or sign in with email
-          <span className="h-px flex-1 bg-gray-200" />
+    <div className="grid min-h-screen bg-white text-gray-900 lg:grid-cols-2">
+      {/* Brand panel: large screens only */}
+      <aside className="relative hidden overflow-hidden bg-blue-800 lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] [background-size:24px_24px]"
+        />
+        <div aria-hidden="true" className="absolute -right-24 -bottom-24 h-96 w-96 rounded-full bg-blue-600/60 blur-3xl" />
+        <div className="relative flex items-center gap-3">
+          <Logo className="h-10 w-10" inverted />
+          <span className="text-xl font-semibold text-white">CampusShare</span>
         </div>
+        <div className="relative">
+          <p className="max-w-md text-4xl leading-tight font-semibold text-white">Study smarter, together.</p>
+          <p className="mt-4 text-sm text-blue-100">{COLLEGE_NAME}</p>
+        </div>
+      </aside>
 
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
-          }}
-        >
-          <fieldset disabled={busy} className="space-y-4">
-            <div className="space-y-1">
-              <label htmlFor="email" className="block text-sm font-medium">College email</label>
-              <input
-                id="email"
-                type="email"
-                inputMode="email"
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={EXAMPLE_EMAIL}
-                aria-invalid={!!emailError}
-                aria-describedby="email-error"
-                className={input}
-              />
-              {emailError && <p id="email-error" className="text-sm text-red-700">{emailError}</p>}
+      {/* Sign-in form */}
+      <main className="flex items-center justify-center px-6 py-12 sm:px-12">
+        <div className="w-full max-w-sm">
+          <div className="flex items-center gap-2.5 lg:hidden">
+            <Logo />
+            <span className="text-lg font-semibold">CampusShare</span>
+          </div>
+
+          <h1 className="mt-8 text-3xl font-semibold tracking-tight lg:mt-0">Welcome back</h1>
+          <p className="mt-2 text-gray-600">Sign in with your college account.</p>
+
+          {(redirectError || failure) && (
+            <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+              {failure || redirectError}
             </div>
+          )}
 
-            <div className="space-y-1">
-              <label htmlFor="password" className="block text-sm font-medium">Password</label>
-              <div className="flex gap-2">
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit();
+            }}
+            className="mt-8"
+          >
+            <fieldset disabled={busy} className="space-y-5">
+              <div className="space-y-1.5">
+                <label htmlFor="email" className="block text-sm font-medium">College email</label>
                 <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  aria-invalid={!!passwordError}
-                  aria-describedby="password-error"
+                  id="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  aria-invalid={!!emailError}
+                  aria-describedby="email-error"
                   className={input}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((s) => !s)}
-                  aria-pressed={showPassword}
-                  className="shrink-0 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium hover:bg-gray-100"
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
+                {emailError && <p id="email-error" className="text-sm text-red-700">{emailError}</p>}
               </div>
-              {passwordError && <p id="password-error" className="text-sm text-red-700">{passwordError}</p>}
-            </div>
 
-            <button
-              type="submit"
-              className="w-full rounded-md bg-blue-700 px-4 py-3 font-medium text-white hover:bg-blue-800 disabled:opacity-60"
-            >
-              {busy ? 'Signing in…' : 'Sign in'}
-            </button>
-          </fieldset>
-        </form>
+              <div className="space-y-1.5">
+                <label htmlFor="password" className="block text-sm font-medium">Password</label>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    aria-invalid={!!passwordError}
+                    aria-describedby="password-error"
+                    className={`${input} pr-16`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((s) => !s)}
+                    aria-pressed={showPassword}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute inset-y-0 right-0 flex min-w-14 items-center justify-center rounded-r-lg px-3 text-sm font-medium text-blue-700 hover:text-blue-900"
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+                {passwordError && <p id="password-error" className="text-sm text-red-700">{passwordError}</p>}
+              </div>
 
-        <p className="mt-6 text-xs text-gray-600">Only @{COLLEGE_DOMAIN} accounts can sign in.</p>
-      </div>
-    </main>
+              <button
+                type="submit"
+                className="w-full rounded-lg bg-blue-700 px-4 py-3 font-medium text-white shadow-sm transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60"
+              >
+                {busy ? 'Signing in…' : 'Sign in'}
+              </button>
+            </fieldset>
+          </form>
+
+          <div className="my-7 flex items-center gap-4 text-sm text-gray-500" aria-hidden="true">
+            <span className="h-px flex-1 bg-gray-200" />
+            or
+            <span className="h-px flex-1 bg-gray-200" />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => startGoogleLogin(enterApp)}
+            disabled={busy}
+            className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 bg-white px-4 py-3 font-medium shadow-sm transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60"
+          >
+            <GoogleMark />
+            Continue with Google
+          </button>
+        </div>
+      </main>
+    </div>
   );
 }
 

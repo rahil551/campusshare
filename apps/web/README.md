@@ -74,7 +74,7 @@ Each step is one commit, so `git log` shows the same story.
    - Profile now has a **Programme** field. Your year of study comes from your semester
      (semesters 1-2 = 1st year, 3-4 = 2nd year…).
    - The shared picker is `src/components/AudiencePicker.tsx`.
-   - In the mock data, "Computer Networks 2023 mid-sem" is for M.Tech only and
+   - In the mock data, "Computer Networks 2023 mid-sem" is for M.Tech and PhD only and
      "Linear algebra problem set" is for 2nd-year B.Tech only, so changing your
      programme in Profile changes what the Library shows.
 9. **Loading, empty and error states, and toasts**
@@ -98,6 +98,15 @@ Each step is one commit, so `git log` shows the same story.
     without the backend. The code is in `src/revise.ts`.
 12. **Upload file types match the backend**: file-svc only accepts PDF, DOCX, PPTX, PNG and JPG,
     so the Upload page no longer offers old `.doc`/`.ppt` files and says so before uploading.
+13. **Sign-in redesign**: a two-column page on desktop (blue brand panel with the CampusShare
+    logo, form on the right) and a single column on phones. Email and password come first,
+    **Continue with Google** is last. No example email and no extra small print.
+    The logo is `src/components/Logo.tsx`.
+14. **Several programmes at once**: "Who can see it?" is now three radio buttons:
+    **Only me**, **All students**, **Selected programmes**. With Selected programmes you tick
+    any mix of **B.Tech**, **M.Tech** and **PhD** (e.g. B.Tech + M.Tech, or only PhD); at least one
+    stays ticked. The year-of-study list grows to the longest programme you ticked.
+    In code, an audience is now `{ programmes: Programme[], yearOfStudy }` (empty list = everyone).
 
 ## Connecting the real backend
 
@@ -126,7 +135,8 @@ and no real sign-in. What exists on `dev` and what's missing:
 **Important: audiences (B.Tech / M.Tech / PhD / year) need backend support before going live.**
 file-svc doesn't know about them yet. Its create schema silently drops fields it doesn't know,
 so a file meant for "2nd-year B.Tech" would be saved as public to **everyone**. Before connecting
-Upload to the real backend, file-svc needs `audienceProgramme` and `audienceYear` on `File`, and
+Upload to the real backend, file-svc needs `audienceProgrammes` (a list: BTECH, MTECH, PHD; empty
+means all) and `audienceYear` on `File`, and
 must filter `/files/public`, `/files/:id`, `/files/:id/download` and `/files/crunch` by the
 viewer's programme and year (the same rule as `canSee` in `src/audience.ts`). Until then, only
 offer **Only me** and **All students** in live mode.

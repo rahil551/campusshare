@@ -2,10 +2,12 @@ export type Programme = 'BTECH' | 'MTECH' | 'PHD';
 
 export type Visibility = 'PRIVATE' | 'PUBLIC';
 
-// Who can see a PUBLIC file. null means "any": { programme: null, yearOfStudy: null }
-// is every student at the college. Ignored for PRIVATE files (only the owner).
+// Who can see a PUBLIC file. An empty list or null means "any":
+// { programmes: [], yearOfStudy: null } is every student at the college.
+// { programmes: ['BTECH', 'MTECH'], yearOfStudy: 2 } is 2nd-year B.Tech and M.Tech students.
+// Ignored for PRIVATE files (only the owner).
 export type Audience = {
-  programme: Programme | null;
+  programmes: Programme[];
   yearOfStudy: number | null;
 };
 

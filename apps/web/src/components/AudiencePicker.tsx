@@ -1,83 +1,129 @@
 import { useId } from 'react';
-import { COLLEGE_NAME } from '../constants';
-import { describeAccess, EVERYONE, maxYearOfStudy, ordinal } from '../audience';
+import { COLLEGE_NAME, PROGRAMMES } from '../constants';
+import { describeAccess, EVERYONE, maxYearOfStudy, ordinal, sortProgrammes } from '../audience';
 import type { Access, Programme } from '../types';
 
-type Choice = 'PRIVATE' | 'ALL' | Programme;
+type Mode = 'PRIVATE' | 'ALL' | 'PROGRAMMES';
 
-const CHOICES: { value: Choice; label: string; hint: string }[] = [
+const MODES: { value: Mode; label: string; hint: string }[] = [
   { value: 'PRIVATE', label: 'Only me', hint: 'Private: nobody else can find or open it' },
   { value: 'ALL', label: 'All students', hint: `Everyone at ${COLLEGE_NAME}` },
-  { value: 'BTECH', label: 'B.Tech', hint: 'B.Tech students only' },
-  { value: 'MTECH', label: 'M.Tech', hint: 'M.Tech students only' },
-  { value: 'PHD', label: 'PhD', hint: 'PhD scholars only' },
+  { value: 'PROGRAMMES', label: 'Selected programmes', hint: 'Choose B.Tech, M.Tech, PhD, or any mix' },
 ];
 
-const select = 'w-full rounded-md border border-gray-300 bg-white px-3 py-2 sm:w-56';
+const PROGRAMME_HINTS: Record<Programme, string> = {
+  BTECH: 'B.Tech students',
+  MTECH: 'M.Tech students',
+  PHD: 'PhD scholars',
+};
 
-function choiceOf({ visibility, audience }: Access): Choice {
+function modeOf({ visibility, audience }: Access): Mode {
   if (visibility === 'PRIVATE') return 'PRIVATE';
-  return audience.programme ?? 'ALL';
+  return audience.programmes.length ? 'PROGRAMMES' : 'ALL';
 }
+
+// Keep the chosen year only if one of the programmes has it (M.Tech has no 3rd year).
+function fitYear(year: number | null, programmes: Programme[]): number | null {
+  return year !== null && year <= maxYearOfStudy(programmes) ? year : null;
+}
+
+const card = (selected: boolean) =>
+  `flex cursor-pointer items-start gap-3 rounded-lg border bg-white p-3 ${
+    selected ? 'border-blue-700 ring-1 ring-blue-700' : 'border-gray-300 hover:bg-gray-50'
+  }`;
 
 export default function AudiencePicker({ value, onChange }: { value: Access; onChange: (next: Access) => void }) {
   const id = useId();
-  const choice = choiceOf(value);
-  const isPublic = value.visibility === 'PUBLIC';
-  const maxYear = maxYearOfStudy(value.audience.programme);
+  const mode = modeOf(value);
+  const { programmes, yearOfStudy } = value.audience;
+  const maxYear = maxYearOfStudy(programmes);
 
-  function choose(next: Choice) {
+  function chooseMode(next: Mode) {
     if (next === 'PRIVATE') {
       onChange({ visibility: 'PRIVATE', audience: EVERYONE });
       return;
     }
-    const programme = next === 'ALL' ? null : next;
-    // Keep the chosen year if the new programme has it (M.Tech has no 3rd year).
-    const year = isPublic ? value.audience.yearOfStudy : null;
-    const keepYear = year !== null && year <= maxYearOfStudy(programme);
-    onChange({ visibility: 'PUBLIC', audience: { programme, yearOfStudy: keepYear ? year : null } });
+    // Switching to "Selected programmes" starts with B.Tech ticked, so the list is never empty.
+    const nextProgrammes: Programme[] = next === 'ALL' ? [] : programmes.length ? programmes : ['BTECH'];
+    const year = value.visibility === 'PUBLIC' ? yearOfStudy : null;
+    onChange({
+      visibility: 'PUBLIC',
+      audience: { programmes: nextProgrammes, yearOfStudy: fitYear(year, nextProgrammes) },
+    });
+  }
+
+  function toggleProgramme(programme: Programme) {
+    const next = programmes.includes(programme)
+      ? programmes.filter((p) => p !== programme)
+      : sortProgrammes([...programmes, programme]);
+    if (next.length === 0) return; // at least one stays ticked; the last box is disabled anyway
+    onChange({ visibility: 'PUBLIC', audience: { programmes: next, yearOfStudy: fitYear(yearOfStudy, next) } });
   }
 
   function chooseYear(raw: string) {
-    onChange({ visibility: 'PUBLIC', audience: { ...value.audience, yearOfStudy: raw ? Number(raw) : null } });
+    onChange({ visibility: 'PUBLIC', audience: { programmes, yearOfStudy: raw ? Number(raw) : null } });
   }
 
   return (
     <fieldset className="space-y-3">
       <legend className="text-sm font-medium">Who can see it?</legend>
 
-      <div className="grid gap-2 sm:grid-cols-2">
-        {CHOICES.map((c) => (
-          <label
-            key={c.value}
-            className={`flex cursor-pointer items-start gap-2 rounded-md border bg-white p-3 ${
-              choice === c.value ? 'border-blue-700 ring-1 ring-blue-700' : 'border-gray-300 hover:bg-gray-50'
-            }`}
-          >
+      <div className="space-y-2">
+        {MODES.map((m) => (
+          <label key={m.value} className={card(mode === m.value)}>
             <input
               type="radio"
-              name={`${id}-audience`}
-              value={c.value}
-              checked={choice === c.value}
-              onChange={() => choose(c.value)}
-              className="mt-1"
+              name={`${id}-mode`}
+              value={m.value}
+              checked={mode === m.value}
+              onChange={() => chooseMode(m.value)}
+              className="mt-1 h-4 w-4"
             />
             <span>
-              <span className="font-medium">{c.label}</span>
-              <span className="block text-sm text-gray-600">{c.hint}</span>
+              <span className="font-medium">{m.label}</span>
+              <span className="block text-sm text-gray-600">{m.hint}</span>
             </span>
           </label>
         ))}
       </div>
 
-      {isPublic && (
+      {mode === 'PROGRAMMES' && (
+        <fieldset className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <legend className="sr-only">Programmes</legend>
+          <p className="text-sm font-medium" aria-hidden="true">Programmes</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            {PROGRAMMES.map((p) => {
+              const checked = programmes.includes(p.value);
+              const onlyOne = checked && programmes.length === 1;
+              return (
+                <label key={p.value} className={card(checked)}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={onlyOne}
+                    onChange={() => toggleProgramme(p.value)}
+                    className="mt-1 h-4 w-4"
+                  />
+                  <span>
+                    <span className="font-medium">{p.label}</span>
+                    <span className="block text-sm text-gray-600">{PROGRAMME_HINTS[p.value]}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-sm text-gray-600">Tick one or more. At least one stays ticked.</p>
+        </fieldset>
+      )}
+
+      {mode !== 'PRIVATE' && (
         <div className="space-y-1">
           <label htmlFor={`${id}-year`} className="block text-sm font-medium">Year of study</label>
           <select
             id={`${id}-year`}
-            value={value.audience.yearOfStudy ?? ''}
+            value={yearOfStudy ?? ''}
             onChange={(e) => chooseYear(e.target.value)}
-            className={select}
+            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 sm:w-56"
           >
             <option value="">All years</option>
             {Array.from({ length: maxYear }, (_, i) => i + 1).map((y) => (

@@ -1,9 +1,9 @@
-import { accessChipLabel } from '../audience';
+import { accessChipLabel, isRestricted } from '../audience';
 import type { Access } from '../types';
 
 export default function VisibilityChip({ access }: { access: Access }) {
   const isPrivate = access.visibility === 'PRIVATE';
-  const isEveryone = !isPrivate && !access.audience.programme && !access.audience.yearOfStudy;
+  const isEveryone = !isPrivate && !isRestricted(access.audience);
   const colours = isPrivate
     ? 'bg-gray-200 text-gray-800'
     : isEveryone

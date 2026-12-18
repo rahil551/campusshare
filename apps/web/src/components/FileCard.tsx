@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import type { FileItem } from '../types';
 import { formatDate, formatSize } from '../format';
 import VisibilityChip from './VisibilityChip';
+import { isRestricted } from '../audience';
 
 export default function FileCard({ file }: { file: FileItem }) {
   return (
@@ -14,7 +15,7 @@ export default function FileCard({ file }: { file: FileItem }) {
       </p>
       <h2 className="mt-1 font-semibold">{file.title}</h2>
       <p className="mt-1 text-sm text-gray-600">{file.subject}</p>
-      {(file.audience.programme || file.audience.yearOfStudy) && (
+      {isRestricted(file.audience) && (
         <p className="mt-2">
           <VisibilityChip access={file} />
         </p>

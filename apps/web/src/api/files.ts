@@ -91,7 +91,7 @@ export async function setAccess(id: string, access: Access): Promise<FileItem> {
   const file = mockFiles.find((f) => f.id === id && f.ownerId === ME_ID);
   if (!file) throw new Error('Not found');
   file.visibility = access.visibility;
-  file.audience = { ...access.audience };
+  file.audience = { ...access.audience, programmes: [...access.audience.programmes] };
   return { ...file };
 }
 
