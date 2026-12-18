@@ -54,10 +54,16 @@ export class FilesService {
     const file = await this.prisma.file.create({
       data: { ...input, ownerId: user.userId, collegeId: user.collegeId, objectKey },
     });
+    // Signing size and type means S3 rejects an upload that doesn't match what was declared.
     const uploadUrl = await getSignedUrl(
       this.storage.client,
-      new PutObjectCommand({ Bucket: this.storage.bucket, Key: objectKey, ContentType: input.mimeType }),
-      { expiresIn: UPLOAD_URL_TTL_SECONDS },
+      new PutObjectCommand({
+        Bucket: this.storage.bucket,
+        Key: objectKey,
+        ContentType: input.mimeType,
+        ContentLength: input.sizeBytes,
+      }),
+      { expiresIn: UPLOAD_URL_TTL_SECONDS, signableHeaders: new Set(['content-type', 'content-length']) },
     );
     return { id: file.id, uploadUrl };
   }
