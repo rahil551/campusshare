@@ -73,3 +73,13 @@ Each step is one commit, so `git log` shows the same story.
    - In the mock data, "Computer Networks 2023 mid-sem" is for M.Tech only and
      "Linear algebra problem set" is for 2nd-year B.Tech only, so changing your
      programme in Profile changes what the Library shows.
+9. **Loading, empty and error states, and toasts**
+   - **Toasts**: small messages bottom-right for "Profile saved", "Deleted …", "Signed out",
+     "Saved. Visible to: …". They close by themselves after 4 seconds. In code:
+     `const toast = useToast(); toast('Saved.');` (`src/toast.ts`, drawn by `src/components/Toaster.tsx`).
+   - **Loading**: grey pulsing boxes while data loads (already there), plus "Searching…" in the Library.
+   - **Empty**: the Library tells you whether nothing matches your search (with a
+     **Clear search and filters** button) or nobody has shared anything yet (with a link to Upload).
+   - **Errors**: a red box with **Try again** when loading fails; a full "Something went wrong"
+     page with **Reload** if a screen crashes (`src/pages/RouteError.tsx`); an amber banner when you're offline.
+   - The Library waits until you pause typing (0.3 s) before searching (`useDebouncedValue` in `src/hooks.ts`).

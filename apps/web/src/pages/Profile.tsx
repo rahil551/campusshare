@@ -6,6 +6,7 @@ import LoadError from '../components/LoadError';
 import { PROGRAMMES } from '../constants';
 import { ordinal, yearOfStudy } from '../audience';
 import type { Profile as ProfileData, Programme } from '../types';
+import { useToast } from '../toast';
 
 const input = 'w-full rounded-md border border-gray-300 bg-white px-3 py-2 aria-[invalid=true]:border-red-600';
 
@@ -34,18 +35,18 @@ export default function Profile() {
 function ProfileForm({ profile }: { profile: ProfileData }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [department, setDepartment] = useState(profile.department);
   const [programme, setProgramme] = useState<Programme>(profile.programme);
   const [semester, setSemester] = useState(String(profile.semester));
   const [nameError, setNameError] = useState('');
-  const [saved, setSaved] = useState(false);
 
   const save = useMutation({
     mutationFn: updateMe,
     onSuccess: (p) => {
       queryClient.setQueryData(['me'], p);
-      setSaved(true);
+      toast('Profile saved.');
       // Programme and year decide which files you can see, so reload the lists.
       return queryClient.invalidateQueries({ queryKey: ['files'] });
     },
@@ -55,12 +56,13 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
     mutationFn: signOut,
     onSuccess: () => {
       queryClient.clear();
+      toast('Signed out.', 'info');
       navigate('/login');
     },
+    onError: () => toast("Couldn't sign out. Try again.", 'error'),
   });
 
   function submit() {
-    setSaved(false);
     if (displayName.trim().length < 2) {
       setNameError('Enter a name of at least 2 characters.');
       return;
@@ -177,9 +179,6 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             >
               {save.isPending ? 'Saving…' : 'Save'}
             </button>
-            {saved && (
-              <p role="status" className="text-sm text-green-800">Saved.</p>
-            )}
             {save.isError && (
               <p role="alert" className="text-sm text-red-700">Couldn't save. Try again.</p>
             )}

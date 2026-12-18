@@ -11,6 +11,7 @@ import { formatDate, formatSize } from '../format';
 import { describeAccess } from '../audience';
 import { COLLEGE_NAME } from '../constants';
 import type { Access } from '../types';
+import { useToast } from '../toast';
 
 const primary =
   'rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60';
@@ -24,7 +25,7 @@ export default function FileDetail() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
-  const [notice, setNotice] = useState('');
+  const toast = useToast();
   // The owner's unsaved choice in "Change who can see it"; null when the panel is closed.
   const [draftAccess, setDraftAccess] = useState<Access | null>(null);
 
@@ -35,7 +36,7 @@ export default function FileDetail() {
     mutationFn: (access: Access) => setAccess(id, access),
     onSuccess: (f) => {
       setDraftAccess(null);
-      setNotice(`Saved. Visible to: ${describeAccess(f, COLLEGE_NAME)}.`);
+      toast(`Saved. Visible to: ${describeAccess(f, COLLEGE_NAME)}.`);
       return queryClient.invalidateQueries({ queryKey: ['files'] });
     },
   });
@@ -43,6 +44,8 @@ export default function FileDetail() {
   const remove = useMutation({
     mutationFn: () => deleteFile(id),
     onSuccess: () => {
+      toast(`Deleted “${fileQuery.data?.title ?? 'file'}”.`);
+      queryClient.removeQueries({ queryKey: ['files', 'detail', id] });
       navigate('/mine');
       return queryClient.invalidateQueries({ queryKey: ['files'] });
     },
@@ -52,8 +55,9 @@ export default function FileDetail() {
     mutationFn: () => getDownloadUrl(id),
     onSuccess: (url) => {
       if (url) window.open(url, '_blank', 'noopener');
-      else setNotice('Downloads start working once the backend is connected.');
+      else toast('Downloads start working once the backend is connected.', 'info');
     },
+    onError: () => toast("Couldn't start the download. Try again.", 'error'),
   });
 
   if (fileQuery.isPending) {
@@ -122,7 +126,6 @@ export default function FileDetail() {
                 <button
                   type="button"
                   onClick={() => {
-                    setNotice('');
                     setDraftAccess({ visibility: file.visibility, audience: { ...file.audience } });
                   }}
                   className={secondary}
@@ -139,11 +142,6 @@ export default function FileDetail() {
           )}
         </div>
 
-        {notice && (
-          <p role="status" className="mt-4 text-sm text-gray-700">
-            {notice}
-          </p>
-        )}
         {isOwner && draftAccess && (
           <form
             onSubmit={(e) => {

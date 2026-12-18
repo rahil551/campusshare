@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getMe } from '../api/me';
 import { UnauthorizedError } from '../api/errors';
 import LoadError from './LoadError';
+import { useOnline } from '../hooks';
 
 const links = [
   { to: '/', label: 'Library', end: true },
@@ -13,6 +14,7 @@ const links = [
 
 export default function Layout() {
   const me = useQuery({ queryKey: ['me'], queryFn: getMe });
+  const online = useOnline();
 
   // Not signed in: go to the sign-in page.
   if (me.error instanceof UnauthorizedError) return <Navigate to="/login" replace />;
@@ -42,6 +44,11 @@ export default function Layout() {
           )}
         </div>
       </header>
+      {!online && (
+        <div role="alert" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+          You're offline. Changes won't save until you reconnect.
+        </div>
+      )}
       <main className="mx-auto max-w-5xl px-4 py-6">
         {me.isPending ? (
           <div className="h-40 rounded-lg bg-gray-200 motion-safe:animate-pulse" aria-busy="true" aria-label="Loading" />

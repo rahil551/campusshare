@@ -7,12 +7,14 @@ import Upload from './pages/Upload';
 import FileDetail from './pages/FileDetail';
 import Profile from './pages/Profile';
 import NotFound from './pages/NotFound';
+import RouteError from './pages/RouteError';
 
 export const router = createBrowserRouter([
-  { path: '/login', Component: Login },
+  { path: '/login', Component: Login, ErrorBoundary: RouteError },
   {
     path: '/',
     Component: Layout,
+    ErrorBoundary: RouteError,
     children: [
       { index: true, Component: Library },
       { path: 'mine', Component: MyFiles },
