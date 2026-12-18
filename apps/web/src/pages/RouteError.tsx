@@ -1,4 +1,7 @@
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router';
+import Logo from '../components/Logo';
+import { AlertIcon } from '../components/icons';
+import { ui } from '../ui';
 
 // Shown when a screen crashes, instead of a blank white page.
 export default function RouteError() {
@@ -6,31 +9,28 @@ export default function RouteError() {
   const notFound = isRouteErrorResponse(error) && error.status === 404;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 text-gray-900">
-      <div role="alert" className="w-full max-w-md rounded-lg border border-gray-200 bg-white p-8">
-        <p className="text-lg font-semibold">CampusShare</p>
-        <h1 className="mt-4 text-2xl font-semibold">{notFound ? 'Not found' : 'Something went wrong'}</h1>
-        <p className="mt-2 text-gray-600">
-          {notFound
-            ? "This page doesn't exist."
-            : 'This screen hit an unexpected problem. Reloading usually fixes it.'}
+    <main className="flex min-h-screen flex-col items-center justify-center bg-paper px-5 py-12">
+      <div className="flex items-center gap-2.5">
+        <Logo />
+        <span className="text-lg font-extrabold tracking-tight">CampusShare</span>
+      </div>
+      <div role="alert" className={`mt-8 w-full max-w-md p-8 text-center ${ui.card}`}>
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-[1.5px] border-pink-ink bg-pink text-pink-ink">
+          <AlertIcon className="h-7 w-7" />
+        </span>
+        <h1 className="mt-5 text-[30px] leading-tight font-extrabold tracking-tight">
+          {notFound ? 'Not found' : 'Something went wrong'}
+        </h1>
+        <p className="mt-2 text-muted">
+          {notFound ? "This page doesn't exist." : 'This screen hit an unexpected problem. Reloading usually fixes it.'}
         </p>
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
           {!notFound && (
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
-            >
+            <button type="button" onClick={() => window.location.reload()} className={ui.primary}>
               Reload
             </button>
           )}
-          <Link
-            to="/"
-            className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-100"
-          >
-            Go to the Library
-          </Link>
+          <Link to="/" className={ui.outline}>Go to the Library</Link>
         </div>
       </div>
     </main>

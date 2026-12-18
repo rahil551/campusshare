@@ -108,6 +108,22 @@ Each step is one commit, so `git log` shows the same story.
     stays ticked. The year-of-study list grows to the longest programme you ticked.
     In code, an audience is now `{ programmes: Programme[], yearOfStudy }` (empty list = everyone).
 
+15. **New design for the whole app**, using the same look as the team's Achievements spec:
+    - **Font:** Schibsted Grotesk (Google Fonts, loaded in `index.html`).
+    - **Colours:** ink `#0a0a0a`, emerald `#00a86b`, mint `#c8f2de`, pink `#ffd6e0`, mist `#f2f2f0`,
+      muted `#555555`. They're Tailwind colours (`bg-ink`, `text-muted`, `bg-emerald`…), set in `src/index.css`.
+    - **Shapes:** 1.5 px black outlines on cards and chips, 28 px corners on big cards, 20 px on small ones,
+      pill-shaped buttons at least 44 px tall.
+    - **Shared styles:** `src/ui.ts` holds the button, field and card classes (`ui.primary`, `ui.outline`,
+      `ui.input`…). Use these instead of writing new ones, so every screen matches.
+    - **New building blocks:** `icons.tsx` (line icons, no emoji), `Select`, `PageHeader`, `Avatar`,
+      `EmptyState`, and `src/styles.ts` (one fixed colour per subject, file type labels, initials).
+    - **Screens:** Upload and Profile in the header (green **+ Upload** button and your initials);
+      sign-in with a black panel of fanned note cards; Library with subject chips; Upload with a drag-and-drop
+      box, numbered steps and a live preview card; colourful file pages; Exam Crunch hero with ranked rows;
+      Revise with a big progress counter.
+    - Checked on a 1280 px desktop, a 700 px window and a 375 px phone.
+
 ## Connecting the real backend
 
 Every call to the backend goes through `src/api/` (`auth.ts`, `me.ts`, `files.ts`).

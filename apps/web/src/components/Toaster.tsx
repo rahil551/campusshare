@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ToastContext } from '../toast';
 import type { ToastTone } from '../toast';
+import { AlertIcon, CheckIcon, XIcon } from './icons';
 
 type Toast = { id: number; message: string; tone: ToastTone };
 
@@ -9,9 +10,9 @@ const SHOW_FOR_MS = 4000;
 const MAX_TOASTS = 3;
 
 const TONES: Record<ToastTone, string> = {
-  success: 'border-green-200 bg-green-50 text-green-900',
-  error: 'border-red-200 bg-red-50 text-red-900',
-  info: 'border-gray-200 bg-white text-gray-900',
+  success: 'border-ink bg-ink text-white',
+  error: 'border-pink-ink bg-pink text-pink-ink',
+  info: 'border-ink bg-white text-ink',
 };
 
 export default function Toaster({ children }: { children: ReactNode }) {
@@ -51,16 +52,22 @@ export default function Toaster({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border p-3 text-sm shadow-md ${TONES[t.tone]}`}
+            className={`pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-[20px] border-[1.5px] py-2.5 pr-2 pl-3 text-sm font-medium shadow-[4px_4px_0_0_rgba(10,10,10,0.18)] ${TONES[t.tone]}`}
           >
+            {t.tone === 'error' && <AlertIcon className="h-5 w-5 shrink-0" />}
+            {t.tone === 'success' && (
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald text-emerald-ink">
+                <CheckIcon className="h-4 w-4" />
+              </span>
+            )}
             <p className="flex-1">{t.message}</p>
             <button
               type="button"
               onClick={() => dismiss(t.id)}
               aria-label="Dismiss"
-              className="rounded px-1 leading-none opacity-70 hover:opacity-100"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-current"
             >
-              ×
+              <XIcon className="h-4 w-4" />
             </button>
           </div>
         ))}

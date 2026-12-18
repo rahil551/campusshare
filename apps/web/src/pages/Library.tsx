@@ -60,7 +60,7 @@ export default function Library() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search by title or course code, e.g. CS301"
+            placeholder="Search by title or course code"
             className={`${ui.inputBase} min-h-13 rounded-full py-3 pr-5 pl-12 text-[17px]`}
           />
         </div>

@@ -1,13 +1,18 @@
 import { Link } from 'react-router';
+import EmptyState from '../components/EmptyState';
+import { FileIcon } from '../components/icons';
+import { ui } from '../ui';
 
 export default function NotFound() {
   return (
-    <div className="max-w-xl py-8">
-      <h1 className="text-2xl font-semibold">Not found</h1>
-      <p className="mt-2 text-gray-600">This page or file doesn't exist, or it's private.</p>
-      <Link to="/" className="mt-4 inline-block font-medium text-blue-700 hover:underline">
-        Go to the Library
-      </Link>
+    <div className="mx-auto max-w-2xl">
+      <EmptyState
+        icon={<FileIcon className="h-6 w-6" />}
+        title="Not found"
+        action={<Link to="/" className={ui.primary}>Go to the Library</Link>}
+      >
+        This page or file doesn't exist, or it's private.
+      </EmptyState>
     </div>
   );
 }

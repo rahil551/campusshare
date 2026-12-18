@@ -38,14 +38,14 @@ export default function Layout() {
                 aria-label="Main"
                 className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 pb-0.5 md:order-none md:mx-0 md:w-auto md:px-0"
               >
-                <ul className="flex w-max gap-1 rounded-full bg-mist p-1">
+                <ul className="flex min-w-full gap-1 rounded-full bg-mist p-1 md:min-w-0">
                   {links.map((l) => (
-                    <li key={l.to}>
+                    <li key={l.to} className="flex-1 md:flex-none">
                       <NavLink
                         to={l.to}
                         end={l.end}
                         className={({ isActive }) =>
-                          `flex min-h-10 items-center rounded-full px-4 text-sm font-bold whitespace-nowrap transition-colors ${ui.focus} ${
+                          `flex min-h-10 items-center justify-center rounded-full px-3 text-[13px] font-bold whitespace-nowrap transition-colors sm:px-4 sm:text-sm ${ui.focus} ${
                             isActive ? 'bg-ink text-white' : 'text-ink hover:bg-white'
                           }`
                         }
@@ -60,12 +60,15 @@ export default function Layout() {
               <div className="ml-auto flex items-center gap-2">
                 <NavLink
                   to="/upload"
+                  aria-label="Upload"
                   className={({ isActive }) =>
-                    `${ui.accent} ${isActive ? 'ring-[1.5px] ring-ink ring-offset-2' : ''}`
+                    `inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-emerald text-[15px] font-bold text-emerald-ink transition-colors hover:bg-[#00965f] sm:px-5 ${ui.focus} ${
+                      isActive ? 'ring-[1.5px] ring-ink ring-offset-2' : ''
+                    }`
                   }
                 >
                   <PlusIcon className="h-5 w-5" />
-                  <span>Upload</span>
+                  <span className="hidden sm:inline" aria-hidden="true">Upload</span>
                 </NavLink>
                 <NavLink
                   to="/profile"
