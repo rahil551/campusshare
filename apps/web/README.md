@@ -96,3 +96,37 @@ Each step is one commit, so `git log` shows the same story.
     revise, a bar shows your progress, and **Clear revised files** tidies up.
     The list is saved in this browser (localStorage), one list per signed-in email, so it works
     without the backend. The code is in `src/revise.ts`.
+12. **Upload file types match the backend**: file-svc only accepts PDF, DOCX, PPTX, PNG and JPG,
+    so the Upload page no longer offers old `.doc`/`.ppt` files and says so before uploading.
+
+## Connecting the real backend
+
+Every call to the backend goes through `src/api/` (`auth.ts`, `me.ts`, `files.ts`).
+Each function has a `Later:` comment naming the real endpoint. To go live, replace the
+mock body of each function with a `fetch` to that endpoint; the screens don't change.
+In development, Vite already forwards `/api` and `/auth` to the BFF on `http://localhost:3000`
+(`vite.config.ts`).
+
+**Status on 18 Dec 2026:** the web app can't go live yet, because there is no BFF on port 3000
+and no real sign-in. What exists on `dev` and what's missing:
+
+| The web app needs | Endpoint (through the BFF) | On `dev` today |
+| --- | --- | --- |
+| Email + password sign-in, NITM only | `POST /auth/login` `{ email, password }` sets a session cookie; 401 wrong password, 403 not `@nitm.ac.in` | Missing. auth-svc has no passwords, only the dev-only `POST /dev/token`. |
+| Google sign-in, NITM only | `GET /auth/login?provider=google`, back to `/login?error=domain` for other domains | Missing |
+| Sign out | `POST /auth/logout` | auth-svc has it, but it takes the refresh token in the body; the BFF should read it from the cookie. |
+| Who am I | `GET /api/me`, `PATCH /api/me` (name, department, programme, semester) | Missing (no user service yet) |
+| Library | `GET /api/files/public?q=&subject=&year=` | file-svc `GET /files/public`, but no `q` text search |
+| My files | `GET /api/files/mine` | Yes |
+| File page | `GET /api/files/:id` | Yes, but the response has no `ownerId` or owner name, which the page needs to show "Uploaded by" and the owner buttons |
+| Upload | `POST /api/files` then `PUT` to `uploadUrl` then `POST /api/files/:id/complete` | Yes. It also needs a `university` field. |
+| Change who can see it | `PATCH /api/files/:id` `{ visibility, audience }` | Only `visibility` (PRIVATE/PUBLIC) |
+| Delete, Download, Exam Crunch | `DELETE /api/files/:id`, `GET /api/files/:id/download`, `GET /api/files/crunch?courseCode=` | Yes |
+
+**Important: audiences (B.Tech / M.Tech / PhD / year) need backend support before going live.**
+file-svc doesn't know about them yet. Its create schema silently drops fields it doesn't know,
+so a file meant for "2nd-year B.Tech" would be saved as public to **everyone**. Before connecting
+Upload to the real backend, file-svc needs `audienceProgramme` and `audienceYear` on `File`, and
+must filter `/files/public`, `/files/:id`, `/files/:id/download` and `/files/crunch` by the
+viewer's programme and year (the same rule as `canSee` in `src/audience.ts`). Until then, only
+offer **Only me** and **All students** in live mode.

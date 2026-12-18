@@ -12,7 +12,14 @@ import type { Access } from '../types';
 const PRIVATE: Access = { visibility: 'PRIVATE', audience: EVERYONE };
 
 const MAX_BYTES = 50 * 1024 * 1024;
-const ACCEPT = '.pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg';
+// Same list as the backend (file-svc EXTENSIONS). Old .doc and .ppt files are not accepted.
+const EXTENSIONS = ['.pdf', '.docx', '.pptx', '.png', '.jpg', '.jpeg'];
+const ACCEPT = EXTENSIONS.join(',');
+
+function hasAllowedType(file: File): boolean {
+  const name = file.name.toLowerCase();
+  return EXTENSIONS.some((ext) => name.endsWith(ext));
+}
 const COURSE_CODE = /^[A-Z]{2,4}\d{3}$/;
 
 type Field = 'file' | 'title' | 'subject' | 'courseCode' | 'year';
@@ -50,6 +57,7 @@ export default function Upload() {
   function validate(): Errors {
     const e: Errors = {};
     if (!file) e.file = 'Choose a file to upload.';
+    else if (!hasAllowedType(file)) e.file = 'Use a PDF, Word (.docx), PowerPoint (.pptx), PNG or JPG file.';
     else if (file.size === 0) e.file = 'This file is empty.';
     else if (file.size > MAX_BYTES) e.file = `This file is ${formatSize(file.size)}. The limit is 50 MB.`;
     if (title.trim().length < 3) e.title = 'Give it a title of at least 3 characters.';
@@ -149,7 +157,7 @@ export default function Upload() {
               className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-gray-200 file:px-4 file:py-2 file:font-medium hover:file:bg-gray-300"
             />
             <p id="file-help" className="text-sm text-gray-600">
-              {file ? `${file.name} · ${formatSize(file.size)}` : 'PDF, Word, PowerPoint or image, up to 50 MB.'}
+              {file ? `${file.name} · ${formatSize(file.size)}` : 'PDF, Word (.docx), PowerPoint (.pptx), PNG or JPG, up to 50 MB.'}
             </p>
             <FieldError id="file-error" message={errors.file} />
           </div>
