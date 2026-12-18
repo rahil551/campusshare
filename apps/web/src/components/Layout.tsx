@@ -1,38 +1,108 @@
-import { NavLink, Outlet } from 'react-router';
+import { Link, Navigate, NavLink, Outlet } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { getMe } from '../api/me';
+import { UnauthorizedError } from '../api/errors';
+import LoadError from './LoadError';
+import Logo from './Logo';
+import Avatar from './Avatar';
+import { PlusIcon, WifiOffIcon } from './icons';
+import { useOnline } from '../hooks';
+import { ui } from '../ui';
 
 const links = [
   { to: '/', label: 'Library', end: true },
+  { to: '/crunch', label: 'Exam Crunch' },
+  { to: '/revise', label: 'Revise' },
   { to: '/mine', label: 'My files' },
-  { to: '/upload', label: 'Upload' },
-  { to: '/profile', label: 'Profile' },
 ];
 
 export default function Layout() {
+  const me = useQuery({ queryKey: ['me'], queryFn: getMe });
+  const online = useOnline();
+
+  // Not signed in: go to the sign-in page.
+  if (me.error instanceof UnauthorizedError) return <Navigate to="/login" replace />;
+
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <span className="text-lg font-semibold">CampusShare</span>
-          <nav aria-label="Main" className="flex flex-wrap gap-1">
-            {links.map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                end={l.end}
-                className={({ isActive }) =>
-                  `rounded-md px-3 py-2 text-sm ${
-                    isActive ? 'bg-blue-700 text-white' : 'text-gray-700 hover:bg-gray-100'
-                  }`
-                }
+    <div className="min-h-screen bg-paper">
+      <header className="sticky top-0 z-30 border-b-[1.5px] border-ink bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+          <Link to="/" className={`flex items-center gap-2.5 rounded-xl ${ui.focus}`}>
+            <Logo />
+            <span className="text-lg font-extrabold tracking-tight">CampusShare</span>
+          </Link>
+
+          {me.isSuccess && (
+            <>
+              <nav
+                aria-label="Main"
+                className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 pb-0.5 md:order-none md:mx-0 md:w-auto md:px-0"
               >
-                {l.label}
-              </NavLink>
-            ))}
-          </nav>
+                <ul className="flex min-w-full gap-1 rounded-full bg-mist p-1 md:min-w-0">
+                  {links.map((l) => (
+                    <li key={l.to} className="flex-1 md:flex-none">
+                      <NavLink
+                        to={l.to}
+                        end={l.end}
+                        className={({ isActive }) =>
+                          `flex min-h-10 items-center justify-center rounded-full px-3 text-[13px] font-bold whitespace-nowrap transition-colors sm:px-4 sm:text-sm ${ui.focus} ${
+                            isActive ? 'bg-ink text-white' : 'text-ink hover:bg-white'
+                          }`
+                        }
+                      >
+                        {l.label}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+
+              <div className="ml-auto flex items-center gap-2">
+                <NavLink
+                  to="/upload"
+                  aria-label="Upload"
+                  className={({ isActive }) =>
+                    `inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-emerald text-[15px] font-bold text-emerald-ink transition-colors hover:bg-[#00965f] sm:px-5 ${ui.focus} ${
+                      isActive ? 'ring-[1.5px] ring-ink ring-offset-2' : ''
+                    }`
+                  }
+                >
+                  <PlusIcon className="h-5 w-5" />
+                  <span className="hidden sm:inline" aria-hidden="true">Upload</span>
+                </NavLink>
+                <NavLink
+                  to="/profile"
+                  aria-label={`Profile: ${me.data.displayName}`}
+                  className={({ isActive }) =>
+                    `rounded-full ${ui.focus} ${isActive ? 'ring-[1.5px] ring-ink ring-offset-2' : ''}`
+                  }
+                >
+                  <Avatar name={me.data.displayName} />
+                </NavLink>
+              </div>
+            </>
+          )}
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6">
-        <Outlet />
+
+      {!online && (
+        <div
+          role="alert"
+          className="flex items-center justify-center gap-2 border-b-[1.5px] border-ink bg-pink px-4 py-2 text-sm font-medium text-pink-ink"
+        >
+          <WifiOffIcon className="h-4 w-4" />
+          You're offline. Changes won't save until you reconnect.
+        </div>
+      )}
+
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        {me.isPending ? (
+          <div className={`h-48 ${ui.skeleton}`} aria-busy="true" aria-label="Loading" />
+        ) : me.isError ? (
+          <LoadError onRetry={() => me.refetch()} />
+        ) : (
+          <Outlet />
+        )}
       </main>
     </div>
   );

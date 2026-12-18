@@ -1,14 +1,23 @@
-import type { FileItem } from '../types';
+import { accessChipLabel, isRestricted } from '../audience';
+import type { Access } from '../types';
+import { CapIcon, LockIcon, UsersIcon } from './icons';
 
-export default function VisibilityChip({ visibility }: { visibility: FileItem['visibility'] }) {
-  const isPublic = visibility === 'PUBLIC';
+// Pill saying who can see a file: Private, All students, or e.g. "B.Tech + M.Tech · 2nd year".
+export default function VisibilityChip({ access }: { access: Access }) {
+  const isPrivate = access.visibility === 'PRIVATE';
+  const restricted = !isPrivate && isRestricted(access.audience);
+  const style = isPrivate
+    ? 'border-ink bg-white text-ink'
+    : restricted
+      ? 'border-pink-ink bg-pink text-pink-ink'
+      : 'border-ink bg-mint text-emerald-ink';
+  const Icon = isPrivate ? LockIcon : restricted ? CapIcon : UsersIcon;
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-        isPublic ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-800'
-      }`}
+      className={`inline-flex items-center gap-1.5 rounded-full border-[1.5px] px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${style}`}
     >
-      {isPublic ? 'Public' : 'Private'}
+      <Icon className="h-3.5 w-3.5" />
+      {accessChipLabel(access)}
     </span>
   );
 }
