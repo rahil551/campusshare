@@ -53,8 +53,8 @@ Success measures beyond the current contest goal are **undecided**.
   Audiences by programme and year are not yet supported by file-svc.
 - **Undecided:** how a new college is added and named in the app; whether faculty post material;
   success metrics after the contest.
-- **Known gap:** the web app currently hard-codes one college's name and email domain
-  (`src/constants.ts`); the product is meant to work for any college.
+- **Colleges:** a student's college comes from their email domain (auth-svc keeps the list).
+  The web app never hard-codes a college; demo colleges live only in the mock data.
 
 ## Brand Commitments
 

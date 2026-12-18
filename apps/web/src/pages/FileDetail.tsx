@@ -12,7 +12,7 @@ import { AlertIcon, ArrowLeftIcon, DownloadIcon, EyeIcon, TrashIcon } from '../c
 import NotFound from './NotFound';
 import { formatDate, formatSize } from '../format';
 import { describeAccess } from '../audience';
-import { COLLEGE_NAME } from '../constants';
+import { useCollegeName } from '../college';
 import { fileKind, subjectTone } from '../styles';
 import { ui } from '../ui';
 import type { Access } from '../types';
@@ -24,6 +24,7 @@ export default function FileDetail() {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const toast = useToast();
+  const collegeName = useCollegeName();
   // The owner's unsaved choice in "Change who can see it"; null when the panel is closed.
   const [draftAccess, setDraftAccess] = useState<Access | null>(null);
 
@@ -34,7 +35,7 @@ export default function FileDetail() {
     mutationFn: (access: Access) => setAccess(id, access),
     onSuccess: (f) => {
       setDraftAccess(null);
-      toast(`Saved. Visible to: ${describeAccess(f, COLLEGE_NAME)}.`);
+      toast(`Saved. Visible to: ${describeAccess(f, collegeName)}.`);
       return queryClient.invalidateQueries({ queryKey: ['files'] });
     },
   });
@@ -128,7 +129,7 @@ export default function FileDetail() {
             ))}
             <div className="sm:col-span-3">
               <dt className="text-muted">Visible to</dt>
-              <dd className="font-bold">{describeAccess(file, COLLEGE_NAME)}</dd>
+              <dd className="font-bold">{describeAccess(file, collegeName)}</dd>
             </div>
           </dl>
 

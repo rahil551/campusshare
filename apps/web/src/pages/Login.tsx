@@ -1,21 +1,20 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { isCollegeEmail, signInWithEmail, SignInError, startGoogleLogin } from '../api/auth';
-import { COLLEGE_DOMAIN, COLLEGE_NAME } from '../constants';
+import { isEmail, signInWithEmail, SignInError, startGoogleLogin } from '../api/auth';
 import Logo from '../components/Logo';
 import { AlertIcon, EyeIcon } from '../components/icons';
 import { ui } from '../ui';
 
 // Errors the BFF can send back in the URL after Google sign-in: /login?error=domain
 const REDIRECT_ERRORS: Record<string, string> = {
-  domain: `That Google account isn't an ${COLLEGE_NAME} account. Use your @${COLLEGE_DOMAIN} email.`,
+  college: "That Google account isn't from a college on CampusShare. Use your college Google account.",
   cancelled: "Sign-in was cancelled. Try again when you're ready.",
   failed: 'Sign-in failed. Please try again.',
 };
 
 const SIGN_IN_ERRORS: Record<SignInError['reason'], string> = {
-  domain: `Use your college email ending in @${COLLEGE_DOMAIN}.`,
+  college: "Your college isn't on CampusShare yet. Check that you used your college email.",
   credentials: 'Wrong email or password.',
   failed: 'Sign-in failed. Please try again.',
 };
@@ -47,8 +46,8 @@ export default function Login() {
     emailSignIn.reset();
     const nextEmailError = !email.trim()
       ? 'Enter your college email.'
-      : !isCollegeEmail(email)
-        ? SIGN_IN_ERRORS.domain
+      : !isEmail(email)
+        ? 'Enter a full email address.'
         : '';
     const nextPasswordError = password ? '' : 'Enter your password.';
     setEmailError(nextEmailError);
@@ -209,7 +208,6 @@ function BrandPanel() {
           <br />
           <span className="text-emerald">together.</span>
         </p>
-        <p className="mt-4 text-sm font-medium text-white/70">{COLLEGE_NAME}</p>
       </div>
     </aside>
   );

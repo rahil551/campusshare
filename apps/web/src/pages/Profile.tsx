@@ -92,6 +92,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             <h1 id="profile-name" className="text-[30px] leading-tight font-extrabold tracking-tight break-words">
               {profile.displayName}
             </h1>
+            <p className="break-words text-white/75">{profile.college.name}</p>
             <p className="break-words text-white/75">{profile.email}</p>
             <p className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
               <span className="rounded-full bg-white px-3 py-1 text-ink">{role}</span>

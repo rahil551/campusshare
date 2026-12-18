@@ -36,9 +36,19 @@ export type FileItem = {
 // A file in Exam Crunch: how many students downloaded it in the last 7 days.
 export type CrunchItem = FileItem & { downloads: number };
 
+// A college on CampusShare. Each college is its own private space: students
+// only see their own college's files. Students are matched to a college by email domain.
+export type College = {
+  id: string;
+  name: string; // full name, e.g. "Example University"
+  shortName: string; // used in sentences, e.g. "Everyone at Example University"
+  domain: string; // e.g. "example.edu"
+};
+
 export type Profile = {
   id: string;
   email: string;
+  college: College;
   role: 'STUDENT' | 'STAFF' | 'FACULTY' | 'ADMIN';
   displayName: string;
   department: string;

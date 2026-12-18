@@ -2,9 +2,19 @@
 // when the BFF is ready, only this file changes.
 import type { Access, CrunchItem, FileItem } from '../types';
 import { canSee } from '../audience';
-import { ME_ID, mockDownloadedByMe, mockFiles, mockProfile, mockWeeklyDownloads } from './mock';
+import { UnauthorizedError } from './errors';
+import { currentCollege, ME_ID, mockDownloadedByMe, mockFiles, mockProfile, mockWeeklyDownloads } from './mock';
+import type { MockFile } from './mock';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+// Only the signed-in student's college. Like file-svc, every query is limited to the
+// college from the session, so no college ever sees another college's files.
+function collegeFiles(): MockFile[] {
+  const college = currentCollege();
+  if (!college) throw new UnauthorizedError();
+  return mockFiles.filter((f) => f.collegeId === college.id);
+}
 
 export type PublicFilters = {
   q?: string;
@@ -17,7 +27,7 @@ export type PublicFilters = {
 export async function listPublicFiles(filters: PublicFilters = {}): Promise<FileItem[]> {
   await delay(400);
   const q = (filters.q ?? '').trim().toLowerCase();
-  return mockFiles.filter(
+  return collegeFiles().filter(
     (f) =>
       f.visibility === 'PUBLIC' &&
       f.status === 'READY' &&
@@ -31,13 +41,13 @@ export async function listPublicFiles(filters: PublicFilters = {}): Promise<File
 // Later: GET /api/files/mine
 export async function listMyFiles(): Promise<FileItem[]> {
   await delay(400);
-  return mockFiles.filter((f) => f.ownerId === ME_ID);
+  return collegeFiles().filter((f) => f.ownerId === ME_ID);
 }
 
 // Later: GET /api/files/:id (404 when you're not allowed to see it)
 export async function getFile(id: string): Promise<FileItem | null> {
   await delay(300);
-  const file = mockFiles.find((f) => f.id === id);
+  const file = collegeFiles().find((f) => f.id === id);
   if (!file || !canSee(file, mockProfile)) return null;
   return { ...file };
 }
@@ -59,6 +69,8 @@ export function uploadFile(
   file: File,
   onProgress: (percent: number) => void,
 ): Promise<FileItem> {
+  const college = currentCollege();
+  if (!college) return Promise.reject(new UnauthorizedError());
   return new Promise((resolve) => {
     let percent = 0;
     onProgress(0);
@@ -67,8 +79,9 @@ export function uploadFile(
       onProgress(percent);
       if (percent === 100) {
         clearInterval(timer);
-        const item: FileItem = {
+        const item: MockFile = {
           id: `f${Date.now()}`,
+          collegeId: college.id,
           ownerId: ME_ID,
           ownerName: mockProfile.displayName,
           ...input,
@@ -88,7 +101,7 @@ export function uploadFile(
 // Later: PATCH /api/files/:id with { visibility, audience }
 export async function setAccess(id: string, access: Access): Promise<FileItem> {
   await delay(300);
-  const file = mockFiles.find((f) => f.id === id && f.ownerId === ME_ID);
+  const file = collegeFiles().find((f) => f.id === id && f.ownerId === ME_ID);
   if (!file) throw new Error('Not found');
   file.visibility = access.visibility;
   file.audience = { ...access.audience, programmes: [...access.audience.programmes] };
@@ -98,9 +111,9 @@ export async function setAccess(id: string, access: Access): Promise<FileItem> {
 // Later: DELETE /api/files/:id
 export async function deleteFile(id: string): Promise<void> {
   await delay(300);
-  const index = mockFiles.findIndex((f) => f.id === id && f.ownerId === ME_ID);
-  if (index === -1) throw new Error('Not found');
-  mockFiles.splice(index, 1);
+  const file = collegeFiles().find((f) => f.id === id && f.ownerId === ME_ID);
+  if (!file) throw new Error('Not found');
+  mockFiles.splice(mockFiles.indexOf(file), 1);
 }
 
 // Later: GET /api/files/:id/download -> { url }, a short-lived link to open.
@@ -108,6 +121,8 @@ export async function deleteFile(id: string): Promise<void> {
 // Mock: there is no real file yet, so it returns null (but still counts the download).
 export async function getDownloadUrl(id: string): Promise<string | null> {
   await delay(200);
+  const file = collegeFiles().find((f) => f.id === id);
+  if (!file || !canSee(file, mockProfile)) throw new Error('Not found');
   if (!mockDownloadedByMe.has(id)) {
     mockDownloadedByMe.add(id);
     mockWeeklyDownloads.set(id, (mockWeeklyDownloads.get(id) ?? 0) + 1);
@@ -120,7 +135,7 @@ export async function getDownloadUrl(id: string): Promise<string | null> {
 export async function listCrunch(courseCode?: string): Promise<CrunchItem[]> {
   await delay(400);
   const code = courseCode?.trim().toUpperCase();
-  return mockFiles
+  return collegeFiles()
     .filter(
       (f) =>
         f.visibility === 'PUBLIC' &&

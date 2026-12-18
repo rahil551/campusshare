@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { uploadFile } from '../api/files';
 import type { NewFileInput } from '../api/files';
 import { getMe } from '../api/me';
-import { COLLEGE_NAME, SUBJECTS, YEARS } from '../constants';
+import { SUBJECTS, YEARS } from '../constants';
+import { useCollegeName } from '../college';
 import { formatSize } from '../format';
 import { describeAccess, EVERYONE } from '../audience';
 import { fileKind, subjectTone } from '../styles';
@@ -69,6 +70,7 @@ export default function Upload() {
   const [openedAt] = useState(() => new Date());
 
   const me = useQuery({ queryKey: ['me'], queryFn: getMe });
+  const collegeName = useCollegeName();
   const queryClient = useQueryClient();
   const upload = useMutation({
     mutationFn: (vars: { input: NewFileInput; file: File }) => uploadFile(vars.input, vars.file, setProgress),
@@ -144,7 +146,7 @@ export default function Upload() {
         </span>
         <h1 className={`mt-5 ${ui.title}`}>Uploaded</h1>
         <p className={ui.lead}>
-          Visible to: <span className="font-bold text-ink">{describeAccess(upload.data, COLLEGE_NAME)}</span>
+          Visible to: <span className="font-bold text-ink">{describeAccess(upload.data, collegeName)}</span>
         </p>
         <div className="mx-auto mt-8 max-w-sm text-left">
           <FileCard file={upload.data} />

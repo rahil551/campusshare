@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { ComponentType } from 'react';
-import { COLLEGE_NAME, PROGRAMMES } from '../constants';
+import { PROGRAMMES } from '../constants';
+import { useCollegeName } from '../college';
 import { describeAccess, EVERYONE, maxYearOfStudy, ordinal, sortProgrammes } from '../audience';
 import type { Access, Programme } from '../types';
 import { ui } from '../ui';
@@ -9,11 +10,13 @@ import { CapIcon, CheckIcon, EyeIcon, LockIcon, UsersIcon } from './icons';
 
 type Mode = 'PRIVATE' | 'ALL' | 'PROGRAMMES';
 
-const MODES: { value: Mode; label: string; hint: string; Icon: ComponentType<{ className?: string }> }[] = [
-  { value: 'PRIVATE', label: 'Only me', hint: 'Private. Nobody else can find or open it.', Icon: LockIcon },
-  { value: 'ALL', label: 'All students', hint: `Everyone at ${COLLEGE_NAME}.`, Icon: UsersIcon },
-  { value: 'PROGRAMMES', label: 'Selected programmes', hint: 'B.Tech, M.Tech, PhD, or any mix.', Icon: CapIcon },
-];
+function modes(collegeName: string): { value: Mode; label: string; hint: string; Icon: ComponentType<{ className?: string }> }[] {
+  return [
+    { value: 'PRIVATE', label: 'Only me', hint: 'Private. Nobody else can find or open it.', Icon: LockIcon },
+    { value: 'ALL', label: 'All students', hint: `Everyone at ${collegeName}.`, Icon: UsersIcon },
+    { value: 'PROGRAMMES', label: 'Selected programmes', hint: 'B.Tech, M.Tech, PhD, or any mix.', Icon: CapIcon },
+  ];
+}
 
 function modeOf({ visibility, audience }: Access): Mode {
   if (visibility === 'PRIVATE') return 'PRIVATE';
@@ -36,6 +39,7 @@ export default function AudiencePicker({
   hideLegend?: boolean;
 }) {
   const id = useId();
+  const collegeName = useCollegeName();
   const mode = modeOf(value);
   const { programmes, yearOfStudy } = value.audience;
   const maxYear = maxYearOfStudy(programmes);
@@ -71,7 +75,7 @@ export default function AudiencePicker({
       <legend className={hideLegend ? 'sr-only' : `mb-3 ${ui.label}`}>Who can see it?</legend>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        {MODES.map(({ value: v, label, hint, Icon }) => {
+        {modes(collegeName).map(({ value: v, label, hint, Icon }) => {
           const selected = mode === v;
           return (
             <label
@@ -156,7 +160,7 @@ export default function AudiencePicker({
       >
         <EyeIcon className="h-4 w-4 shrink-0" />
         <span>
-          Visible to: <span className="font-extrabold">{describeAccess(value, COLLEGE_NAME)}</span>
+          Visible to: <span className="font-extrabold">{describeAccess(value, collegeName)}</span>
         </span>
       </p>
     </fieldset>

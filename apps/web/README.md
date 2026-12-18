@@ -5,7 +5,9 @@ Built with React 19, TypeScript, Vite, React Router, TanStack Query and Tailwind
 
 Right now the app runs on **mock data** (fake files and a fake user kept in memory),
 so you can click through every screen without the backend running.
-Sign in with any `@nitm.ac.in` email and any password, or press **Continue with Google**.
+Sign in with any password and an email at one of the two demo colleges, `@nitm.ac.in` (NIT Meghalaya)
+or `@example.edu` (Example University), or press **Continue with Google**. Each college only sees
+its own files.
 
 ## How to start
 
@@ -137,6 +139,17 @@ Each step is one commit, so `git log` shows the same story.
 17. **PRODUCT.md**: who CampusShare is for and why, written with `/impeccable init`: any college,
     each campus its own private space, used all semester, replacing WhatsApp groups, Drive links and
     photocopies. Design tools read it before changing the app.
+18. **Works for any college** (step 7 was NITM-only; this replaces its email rule):
+    - The college comes from the email you sign in with, using the same rule as auth-svc: the
+      email's domain (or a parent domain, so `cse.nitm.ac.in` counts) must match a college on
+      CampusShare. Look-alikes such as `a@nitm.ac.in.evil.com` don't match. Anything else gets
+      "Your college isn't on CampusShare yet."
+    - Each college is its own space: the Library, My files, Exam Crunch, file links and downloads
+      only cover your college's files. A link to another college's file shows "Not found".
+    - Screens name your college ("Everyone at Example University", Library, Profile) instead of NITM.
+    - Mock data has two demo colleges in `src/api/mock.ts` (`MOCK_COLLEGES`). Every sample file
+      belongs to NIT Meghalaya, so an `@example.edu` account starts with an empty Library.
+      The demo has one sample person, so the name stays the same whichever email you use.
 
 ## Connecting the real backend
 
@@ -151,10 +164,10 @@ and no real sign-in. What exists on `dev` and what's missing:
 
 | The web app needs | Endpoint (through the BFF) | On `dev` today |
 | --- | --- | --- |
-| Email + password sign-in, NITM only | `POST /auth/login` `{ email, password }` sets a session cookie; 401 wrong password, 403 not `@nitm.ac.in` | Missing. auth-svc has no passwords, only the dev-only `POST /dev/token`. |
-| Google sign-in, NITM only | `GET /auth/login?provider=google`, back to `/login?error=domain` for other domains | Missing |
+| Email + password sign-in, any college on CampusShare | `POST /auth/login` `{ email, password }` sets a session cookie; 401 wrong password, 403 college not on CampusShare | Missing. auth-svc has no passwords, only the dev-only `POST /dev/token`. |
+| Google sign-in, any college on CampusShare | `GET /auth/login?provider=google`, back to `/login?error=college` when the account's college isn't on CampusShare | Missing |
 | Sign out | `POST /auth/logout` | auth-svc has it, but it takes the refresh token in the body; the BFF should read it from the cookie. |
-| Who am I | `GET /api/me`, `PATCH /api/me` (name, department, programme, semester) | Missing (no user service yet) |
+| Who am I | `GET /api/me` (including `college: { id, name, shortName, domain }`), `PATCH /api/me` (name, department, programme, semester) | Missing (no user service yet) |
 | Library | `GET /api/files/public?q=&subject=&year=` | file-svc `GET /files/public`, but no `q` text search |
 | My files | `GET /api/files/mine` | Yes |
 | File page | `GET /api/files/:id` | Yes, but the response has no `ownerId` or owner name, which the page needs to show "Uploaded by" and the owner buttons |

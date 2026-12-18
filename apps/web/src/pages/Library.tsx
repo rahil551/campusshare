@@ -10,6 +10,7 @@ import EmptyState from '../components/EmptyState';
 import Select from '../components/Select';
 import { BookIcon, SearchIcon, UploadIcon } from '../components/icons';
 import { useDebouncedValue } from '../hooks';
+import { useCollegeName } from '../college';
 import { ui } from '../ui';
 
 const chip = (selected: boolean) =>
@@ -18,6 +19,7 @@ const chip = (selected: boolean) =>
   }`;
 
 export default function Library() {
+  const collegeName = useCollegeName();
   const [q, setQ] = useState('');
   const [subject, setSubject] = useState('');
   const [year, setYear] = useState('');
@@ -47,7 +49,7 @@ export default function Library() {
     <div>
       <PageHeader
         title="Library"
-        description="Notes and past papers your classmates have shared."
+        description={`Notes and past papers shared by students at ${collegeName}.`}
       />
 
       <form role="search" onSubmit={(e) => e.preventDefault()} className="mt-6 space-y-4">

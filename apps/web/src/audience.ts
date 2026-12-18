@@ -52,7 +52,7 @@ export function accessChipLabel({ visibility, audience }: Access): string {
   return parts.length ? parts.join(' · ') : 'All students';
 }
 
-// Sentence for summaries: "Only you", "All students at NITM", "2nd-year B.Tech and M.Tech students".
+// Sentence for summaries: "Only you", "All students at Example University", "2nd-year B.Tech and M.Tech students".
 export function describeAccess({ visibility, audience }: Access, collegeName: string): string {
   if (visibility === 'PRIVATE') return 'Only you';
   const programmes = sortProgrammes(audience.programmes);
