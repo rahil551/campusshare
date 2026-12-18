@@ -13,6 +13,7 @@ export class StorageService implements OnModuleInit {
       endpoint: config.getOrThrow<string>('S3_ENDPOINT'),
       region: 'us-east-1',
       forcePathStyle: true,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
       credentials: {
         accessKeyId: config.getOrThrow<string>('S3_ACCESS_KEY'),
         secretAccessKey: config.getOrThrow<string>('S3_SECRET_KEY'),
