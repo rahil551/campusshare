@@ -25,3 +25,11 @@ export const createFileSchema = z.object({
 });
 
 export type CreateFileInput = z.infer<typeof createFileSchema>;
+
+export const listPublicSchema = z.object({
+  courseCode: z.string().trim().min(1).max(20).optional(),
+  subject: z.string().trim().min(1).max(100).optional(),
+  year: z.coerce.number().int().min(2000).max(2100).optional(),
+});
+
+export type ListPublicQuery = z.infer<typeof listPublicSchema>;

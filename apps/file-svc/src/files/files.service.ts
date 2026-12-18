@@ -5,9 +5,25 @@ import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import type { AuthUser } from '../auth/jwt.guard.js';
-import { EXTENSIONS, type CreateFileInput } from './files.schema.js';
+import { EXTENSIONS, type CreateFileInput, type ListPublicQuery } from './files.schema.js';
 
 const UPLOAD_URL_TTL_SECONDS = 600;
+const PAGE_SIZE = 50;
+
+const FILE_FIELDS = {
+  id: true,
+  title: true,
+  subject: true,
+  courseCode: true,
+  university: true,
+  year: true,
+  originalName: true,
+  sizeBytes: true,
+  mimeType: true,
+  visibility: true,
+  status: true,
+  createdAt: true,
+} as const;
 
 @Injectable()
 export class FilesService {
@@ -44,6 +60,37 @@ export class FilesService {
       throw new BadRequestException('Uploaded file does not match the declared size or type');
     }
 
-    return this.prisma.file.update({ where: { id }, data: { status: 'READY' } });
+    return this.prisma.file.update({ where: { id }, data: { status: 'READY' }, select: FILE_FIELDS });
+  }
+
+  listMine(user: AuthUser) {
+    return this.prisma.file.findMany({
+      where: { ownerId: user.userId, status: 'READY' },
+      select: FILE_FIELDS,
+      orderBy: { createdAt: 'desc' },
+      take: PAGE_SIZE,
+    });
+  }
+
+  listPublic(user: AuthUser, query: ListPublicQuery) {
+    return this.prisma.file.findMany({
+      where: { ...query, collegeId: user.collegeId, visibility: 'PUBLIC', status: 'READY' },
+      select: FILE_FIELDS,
+      orderBy: { createdAt: 'desc' },
+      take: PAGE_SIZE,
+    });
+  }
+
+  async findOne(user: AuthUser, id: string) {
+    const file = await this.prisma.file.findFirst({
+      where: {
+        id,
+        status: 'READY',
+        OR: [{ ownerId: user.userId }, { visibility: 'PUBLIC', collegeId: user.collegeId }],
+      },
+      select: FILE_FIELDS,
+    });
+    if (!file) throw new NotFoundException();
+    return file;
   }
 }
