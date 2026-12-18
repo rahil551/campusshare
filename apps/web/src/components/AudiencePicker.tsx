@@ -1,21 +1,19 @@
 import { useId } from 'react';
+import type { ComponentType } from 'react';
 import { COLLEGE_NAME, PROGRAMMES } from '../constants';
 import { describeAccess, EVERYONE, maxYearOfStudy, ordinal, sortProgrammes } from '../audience';
 import type { Access, Programme } from '../types';
+import { ui } from '../ui';
+import Select from './Select';
+import { CapIcon, CheckIcon, EyeIcon, LockIcon, UsersIcon } from './icons';
 
 type Mode = 'PRIVATE' | 'ALL' | 'PROGRAMMES';
 
-const MODES: { value: Mode; label: string; hint: string }[] = [
-  { value: 'PRIVATE', label: 'Only me', hint: 'Private: nobody else can find or open it' },
-  { value: 'ALL', label: 'All students', hint: `Everyone at ${COLLEGE_NAME}` },
-  { value: 'PROGRAMMES', label: 'Selected programmes', hint: 'Choose B.Tech, M.Tech, PhD, or any mix' },
+const MODES: { value: Mode; label: string; hint: string; Icon: ComponentType<{ className?: string }> }[] = [
+  { value: 'PRIVATE', label: 'Only me', hint: 'Private. Nobody else can find or open it.', Icon: LockIcon },
+  { value: 'ALL', label: 'All students', hint: `Everyone at ${COLLEGE_NAME}.`, Icon: UsersIcon },
+  { value: 'PROGRAMMES', label: 'Selected programmes', hint: 'B.Tech, M.Tech, PhD, or any mix.', Icon: CapIcon },
 ];
-
-const PROGRAMME_HINTS: Record<Programme, string> = {
-  BTECH: 'B.Tech students',
-  MTECH: 'M.Tech students',
-  PHD: 'PhD scholars',
-};
 
 function modeOf({ visibility, audience }: Access): Mode {
   if (visibility === 'PRIVATE') return 'PRIVATE';
@@ -27,12 +25,16 @@ function fitYear(year: number | null, programmes: Programme[]): number | null {
   return year !== null && year <= maxYearOfStudy(programmes) ? year : null;
 }
 
-const card = (selected: boolean) =>
-  `flex cursor-pointer items-start gap-3 rounded-lg border bg-white p-3 ${
-    selected ? 'border-blue-700 ring-1 ring-blue-700' : 'border-gray-300 hover:bg-gray-50'
-  }`;
-
-export default function AudiencePicker({ value, onChange }: { value: Access; onChange: (next: Access) => void }) {
+export default function AudiencePicker({
+  value,
+  onChange,
+  hideLegend = false,
+}: {
+  value: Access;
+  onChange: (next: Access) => void;
+  // When the surrounding section already shows "Who can see it?" as a heading.
+  hideLegend?: boolean;
+}) {
   const id = useId();
   const mode = modeOf(value);
   const { programmes, yearOfStudy } = value.audience;
@@ -65,76 +67,97 @@ export default function AudiencePicker({ value, onChange }: { value: Access; onC
   }
 
   return (
-    <fieldset className="space-y-3">
-      <legend className="text-sm font-medium">Who can see it?</legend>
+    <fieldset className="space-y-4">
+      <legend className={hideLegend ? 'sr-only' : `mb-3 ${ui.label}`}>Who can see it?</legend>
 
-      <div className="space-y-2">
-        {MODES.map((m) => (
-          <label key={m.value} className={card(mode === m.value)}>
-            <input
-              type="radio"
-              name={`${id}-mode`}
-              value={m.value}
-              checked={mode === m.value}
-              onChange={() => chooseMode(m.value)}
-              className="mt-1 h-4 w-4"
-            />
-            <span>
-              <span className="font-medium">{m.label}</span>
-              <span className="block text-sm text-gray-600">{m.hint}</span>
-            </span>
-          </label>
-        ))}
+      <div className="grid gap-3 sm:grid-cols-3">
+        {MODES.map(({ value: v, label, hint, Icon }) => {
+          const selected = mode === v;
+          return (
+            <label
+              key={v}
+              className={`relative flex cursor-pointer flex-col gap-2 rounded-[20px] border-[1.5px] border-ink p-4 transition-colors has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ink ${
+                selected ? 'bg-mint' : 'bg-white hover:bg-mist'
+              }`}
+            >
+              <input
+                type="radio"
+                name={`${id}-mode`}
+                value={v}
+                checked={selected}
+                onChange={() => chooseMode(v)}
+                className="absolute top-4 right-4 h-5 w-5"
+              />
+              <span
+                className={`flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-ink ${
+                  selected ? 'bg-ink text-white' : 'bg-white text-ink'
+                }`}
+              >
+                <Icon className="h-5 w-5" />
+              </span>
+              <span className="font-extrabold">{label}</span>
+              <span className="text-sm leading-snug text-muted">{hint}</span>
+            </label>
+          );
+        })}
       </div>
 
       {mode === 'PROGRAMMES' && (
-        <fieldset className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <legend className="sr-only">Programmes</legend>
-          <p className="text-sm font-medium" aria-hidden="true">Programmes</p>
-          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+        <fieldset>
+          <legend className={`mb-2 ${ui.label}`}>Programmes</legend>
+          <div className="flex flex-wrap gap-2">
             {PROGRAMMES.map((p) => {
               const checked = programmes.includes(p.value);
               const onlyOne = checked && programmes.length === 1;
               return (
-                <label key={p.value} className={card(checked)}>
+                <label
+                  key={p.value}
+                  className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-ink px-4 font-bold transition-colors has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ink has-[input:disabled]:cursor-default ${
+                    checked ? 'bg-ink text-white' : 'bg-white text-ink hover:bg-mist'
+                  }`}
+                >
                   <input
                     type="checkbox"
                     checked={checked}
                     disabled={onlyOne}
                     onChange={() => toggleProgramme(p.value)}
-                    className="mt-1 h-4 w-4"
+                    className="sr-only"
                   />
-                  <span>
-                    <span className="font-medium">{p.label}</span>
-                    <span className="block text-sm text-gray-600">{PROGRAMME_HINTS[p.value]}</span>
-                  </span>
+                  {checked ? <CheckIcon className="h-4 w-4" /> : <span className="h-4 w-4" aria-hidden="true" />}
+                  {p.label}
                 </label>
               );
             })}
           </div>
-          <p className="mt-2 text-sm text-gray-600">Tick one or more. At least one stays ticked.</p>
+          <p className={`mt-2 ${ui.hint}`}>Tick one or more. At least one stays ticked.</p>
         </fieldset>
       )}
 
       {mode !== 'PRIVATE' && (
-        <div className="space-y-1">
-          <label htmlFor={`${id}-year`} className="block text-sm font-medium">Year of study</label>
-          <select
+        <div className="space-y-1.5">
+          <label htmlFor={`${id}-year`} className={ui.label}>Year of study</label>
+          <Select
             id={`${id}-year`}
             value={yearOfStudy ?? ''}
             onChange={(e) => chooseYear(e.target.value)}
-            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 sm:w-56"
+            className="sm:w-60"
           >
             <option value="">All years</option>
             {Array.from({ length: maxYear }, (_, i) => i + 1).map((y) => (
               <option key={y} value={y}>{ordinal(y)} year</option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
 
-      <p className="text-sm text-gray-700" aria-live="polite">
-        Visible to: <span className="font-medium">{describeAccess(value, COLLEGE_NAME)}</span>
+      <p
+        className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-ink bg-white px-4 py-2 text-sm"
+        aria-live="polite"
+      >
+        <EyeIcon className="h-4 w-4 shrink-0" />
+        <span>
+          Visible to: <span className="font-extrabold">{describeAccess(value, COLLEGE_NAME)}</span>
+        </span>
       </p>
     </fieldset>
   );

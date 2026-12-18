@@ -2,11 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { getMe } from '../api/me';
 import { useRevise } from '../revise';
 import { useToast } from '../toast';
+import { ui } from '../ui';
 import type { FileItem } from '../types';
+import { BookmarkIcon } from './icons';
 
-const base = 'rounded-md border px-4 py-2 text-sm font-medium disabled:opacity-60';
-
-// "Add to Revise" / "✓ In Revise" toggle for one file.
+// "Add to Revise" / "In Revise" toggle for one file.
 export default function ReviseButton({ file }: { file: Pick<FileItem, 'id' | 'title' | 'subject' | 'courseCode'> }) {
   const me = useQuery({ queryKey: ['me'], queryFn: getMe });
   const revise = useRevise(me.data?.email);
@@ -27,11 +27,12 @@ export default function ReviseButton({ file }: { file: Pick<FileItem, 'id' | 'ti
           toast(`Added “${file.title}” to Revise.`);
         }
       }}
-      className={`${base} ${
-        saved ? 'border-green-300 bg-green-50 text-green-800 hover:bg-green-100' : 'border-gray-300 bg-white hover:bg-gray-100'
+      className={`${ui.button} border-[1.5px] border-ink ${
+        saved ? 'bg-mint text-emerald-ink hover:bg-[#b5ecd1]' : 'bg-white text-ink hover:bg-mist'
       }`}
     >
-      {saved ? '✓ In Revise' : 'Add to Revise'}
+      <BookmarkIcon filled={saved} className="h-5 w-5" />
+      {saved ? 'In Revise' : 'Add to Revise'}
     </button>
   );
 }

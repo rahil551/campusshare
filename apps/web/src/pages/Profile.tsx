@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getMe, signOut, updateMe } from '../api/me';
 import LoadError from '../components/LoadError';
+import Avatar from '../components/Avatar';
+import Select from '../components/Select';
+import { AlertIcon, CapIcon, LogOutIcon } from '../components/icons';
 import { PROGRAMMES } from '../constants';
-import { ordinal, yearOfStudy } from '../audience';
+import { ordinal, programmeLabel, yearOfStudy } from '../audience';
 import type { Profile as ProfileData, Programme } from '../types';
 import { useToast } from '../toast';
-
-const input = 'w-full rounded-md border border-gray-300 bg-white px-3 py-2 aria-[invalid=true]:border-red-600';
+import { ui } from '../ui';
 
 function semestersFor(programme: Programme): number[] {
   const years = PROGRAMMES.find((p) => p.value === programme)?.years ?? 4;
@@ -21,7 +23,7 @@ export default function Profile() {
   if (isPending) {
     return (
       <div
-        className="h-72 max-w-xl rounded-lg bg-gray-200 motion-safe:animate-pulse"
+        className="mx-auto h-96 max-w-3xl rounded-[28px] bg-mist motion-safe:animate-pulse"
         aria-busy="true"
         aria-label="Loading profile"
       />
@@ -79,123 +81,138 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
   const role = profile.role.charAt(0) + profile.role.slice(1).toLowerCase();
 
   return (
-    <div className="max-w-xl">
-      <h1 className="text-2xl font-semibold">Profile</h1>
-
-      <dl className="mt-4 grid gap-3 rounded-lg border border-gray-200 bg-white p-4 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-gray-600">College email</dt>
-          <dd className="font-medium break-words">{profile.email}</dd>
-        </div>
-        <div>
-          <dt className="text-gray-600">Role</dt>
-          <dd className="font-medium">{role}</dd>
-        </div>
-      </dl>
-
-      <form
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-        className="mt-6"
+    <div className="mx-auto max-w-3xl">
+      <section
+        aria-labelledby="profile-name"
+        className="overflow-hidden rounded-[28px] border-[1.5px] border-ink bg-white"
       >
-        <fieldset disabled={save.isPending} className="space-y-5">
-          <div className="space-y-1">
-            <label htmlFor="displayName" className="block text-sm font-medium">Display name</label>
-            <input
-              id="displayName"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              maxLength={60}
-              aria-invalid={!!nameError}
-              aria-describedby="displayName-error"
-              className={input}
-            />
-            {nameError && (
-              <p id="displayName-error" className="text-sm text-red-700">{nameError}</p>
-            )}
+        <div className="flex flex-wrap items-center gap-5 bg-ink p-6 text-white sm:p-8">
+          <Avatar name={profile.displayName} size="lg" />
+          <div className="min-w-0">
+            <h1 id="profile-name" className="text-[30px] leading-tight font-extrabold tracking-tight break-words">
+              {profile.displayName}
+            </h1>
+            <p className="break-words text-white/75">{profile.email}</p>
+            <p className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
+              <span className="rounded-full bg-white px-3 py-1 text-ink">{role}</span>
+              <span className="rounded-full bg-emerald px-3 py-1 text-emerald-ink">
+                {programmeLabel(profile.programme)} · {ordinal(yearOfStudy(profile.semester))} year
+              </span>
+            </p>
           </div>
+        </div>
 
-          <div className="space-y-1">
-            <label htmlFor="department" className="block text-sm font-medium">Department</label>
-            <input
-              id="department"
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              maxLength={80}
-              className={input}
-            />
-          </div>
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+          className="p-6 sm:p-8"
+        >
+          <h2 className="text-lg font-extrabold">Your details</h2>
+          <fieldset disabled={save.isPending} className="mt-5 space-y-5">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label htmlFor="displayName" className={ui.label}>Display name</label>
+                <input
+                  id="displayName"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  maxLength={60}
+                  aria-invalid={!!nameError}
+                  aria-describedby="displayName-error"
+                  className={ui.input}
+                />
+                {nameError && (
+                  <p id="displayName-error" className={ui.error}>{nameError}</p>
+                )}
+              </div>
 
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="programme" className="block text-sm font-medium">Programme</label>
-              <select
-                id="programme"
-                value={programme}
-                onChange={(e) => {
-                  const next = e.target.value as Programme;
-                  setProgramme(next);
-                  // M.Tech has 4 semesters: don't keep semester 7 from B.Tech.
-                  const max = semestersFor(next).length;
-                  if (Number(semester) > max) setSemester(String(max));
-                }}
-                className={input}
-              >
-                {PROGRAMMES.map((p) => (
-                  <option key={p.value} value={p.value}>{p.label}</option>
-                ))}
-              </select>
+              <div className="space-y-1.5">
+                <label htmlFor="department" className={ui.label}>Department</label>
+                <input
+                  id="department"
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  maxLength={80}
+                  className={ui.input}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="programme" className={ui.label}>Programme</label>
+                <Select
+                  id="programme"
+                  value={programme}
+                  onChange={(e) => {
+                    const next = e.target.value as Programme;
+                    setProgramme(next);
+                    // M.Tech has 4 semesters: don't keep semester 7 from B.Tech.
+                    const max = semestersFor(next).length;
+                    if (Number(semester) > max) setSemester(String(max));
+                  }}
+                >
+                  {PROGRAMMES.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="semester" className={ui.label}>Semester</label>
+                <Select
+                  id="semester"
+                  value={semester}
+                  onChange={(e) => setSemester(e.target.value)}
+                  aria-describedby="semester-help"
+                >
+                  {semestersFor(programme).map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </Select>
+                <p id="semester-help" className={ui.hint}>
+                  That's {ordinal(yearOfStudy(Number(semester)))} year
+                </p>
+              </div>
             </div>
-            <div className="space-y-1">
-              <label htmlFor="semester" className="block text-sm font-medium">Semester</label>
-              <select
-                id="semester"
-                value={semester}
-                onChange={(e) => setSemester(e.target.value)}
-                aria-describedby="semester-help"
-                className={input}
-              >
-                {semestersFor(programme).map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-              <p id="semester-help" className="text-sm text-gray-600">
-                {ordinal(yearOfStudy(Number(semester)))} year
-              </p>
+
+            <p className="flex items-start gap-3 rounded-[20px] bg-mist p-4 text-sm">
+              <CapIcon className="mt-px h-5 w-5 shrink-0" />
+              Your programme and year decide which shared files you see. Some files are only for,
+              say, 2nd-year B.Tech students.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-4">
+              <button type="submit" className={ui.primary}>
+                {save.isPending ? 'Saving…' : 'Save changes'}
+              </button>
+              {save.isError && (
+                <p role="alert" className={`flex items-center gap-2 ${ui.error}`}>
+                  <AlertIcon className="h-4 w-4" />
+                  Couldn't save. Try again.
+                </p>
+              )}
             </div>
-          </div>
+          </fieldset>
+        </form>
+      </section>
 
-          <p className="text-sm text-gray-600">
-            Your programme and year decide which shared files you see. Some files are only for, say, 2nd-year B.Tech students.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="submit"
-              className="rounded-md bg-blue-700 px-5 py-2.5 font-medium text-white hover:bg-blue-800 disabled:opacity-60"
-            >
-              {save.isPending ? 'Saving…' : 'Save'}
-            </button>
-            {save.isError && (
-              <p role="alert" className="text-sm text-red-700">Couldn't save. Try again.</p>
-            )}
-          </div>
-        </fieldset>
-      </form>
-
-      <div className="mt-10 border-t border-gray-200 pt-6">
+      <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border-[1.5px] border-ink p-5">
+        <div>
+          <h2 className="font-extrabold">Sign out</h2>
+          <p className={ui.hint}>Sign out of CampusShare on this device.</p>
+        </div>
         <button
           type="button"
           onClick={() => leave.mutate()}
           disabled={leave.isPending}
-          className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-100 disabled:opacity-60"
+          className={ui.outline}
         >
+          <LogOutIcon className="h-5 w-5" />
           {leave.isPending ? 'Signing out…' : 'Sign out'}
         </button>
-      </div>
+      </section>
     </div>
   );
 }

@@ -51,7 +51,8 @@ export default function FileCard({ file, preview = false }: { file: CardFile; pr
           <p className="min-w-0 text-[13px] leading-tight">
             <span className="block truncate font-bold">{file.ownerName}</span>
             <span className="text-muted">
-              {formatSize(file.sizeBytes)} · {formatDate(file.createdAt)}
+              {file.sizeBytes > 0 && `${formatSize(file.sizeBytes)} · `}
+              {formatDate(file.createdAt)}
             </span>
           </p>
         </div>

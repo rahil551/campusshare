@@ -11,6 +11,8 @@ const button = `inline-flex min-h-11 items-center justify-center gap-2 rounded-f
 
 export const ui = {
   focus,
+  // Pill shape, size and focus ring only: add your own colours.
+  button,
 
   // Buttons (all pills, at least 44 px tall)
   primary: `${button} bg-ink text-white hover:bg-ink/85`,
