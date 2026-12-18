@@ -12,24 +12,31 @@ export const EXTENSIONS = {
 
 type MimeType = keyof typeof EXTENSIONS;
 
+const courseCode = z.string().trim().min(1).max(20);
+const fileType = z.enum(['NOTES', 'PAST_PAPER']);
+
 export const createFileSchema = z.object({
   title: z.string().trim().min(1).max(200),
   subject: z.string().trim().min(1).max(100),
-  courseCode: z.string().trim().min(1).max(20),
+  courseCode,
   university: z.string().trim().min(1).max(200),
   year: z.number().int().min(2000).max(2100),
   originalName: z.string().trim().min(1).max(255),
   sizeBytes: z.number().int().positive().max(MAX_BYTES),
   mimeType: z.enum(Object.keys(EXTENSIONS) as [MimeType, ...MimeType[]]),
   visibility: z.enum(['PRIVATE', 'PUBLIC']).default('PRIVATE'),
+  type: fileType.default('NOTES'),
 });
-
-export type CreateFileInput = z.infer<typeof createFileSchema>;
 
 export const listPublicSchema = z.object({
-  courseCode: z.string().trim().min(1).max(20).optional(),
+  courseCode: courseCode.optional(),
   subject: z.string().trim().min(1).max(100).optional(),
   year: z.coerce.number().int().min(2000).max(2100).optional(),
+  type: fileType.optional(),
 });
 
+export const crunchSchema = z.object({ courseCode: courseCode.optional() });
+
+export type CreateFileInput = z.infer<typeof createFileSchema>;
 export type ListPublicQuery = z.infer<typeof listPublicSchema>;
+export type CrunchQuery = z.infer<typeof crunchSchema>;
