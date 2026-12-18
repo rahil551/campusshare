@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { listPublicFiles } from '../api/files';
-import { COLLEGE_NAME, SUBJECTS, YEARS } from '../constants';
+import { SUBJECTS, YEARS } from '../constants';
 import FileCard from '../components/FileCard';
 import LoadError from '../components/LoadError';
 import PageHeader from '../components/PageHeader';
@@ -46,7 +46,6 @@ export default function Library() {
   return (
     <div>
       <PageHeader
-        eyebrow={COLLEGE_NAME}
         title="Library"
         description="Notes and past papers your classmates have shared."
       />
@@ -100,7 +99,7 @@ export default function Library() {
 
       <div className="mt-6 flex min-h-6 items-center justify-between gap-3">
         {!isPending && !isError && (
-          <p className="text-sm font-bold" aria-live="polite">
+          <p className="text-sm font-bold tabular-nums" aria-live="polite">
             {isPlaceholderData ? 'Searching…' : `${files.length} ${files.length === 1 ? 'file' : 'files'}`}
           </p>
         )}

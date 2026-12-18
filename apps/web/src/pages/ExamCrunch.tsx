@@ -9,7 +9,7 @@ import { FireIcon, SearchIcon } from '../components/icons';
 import { useDebouncedValue } from '../hooks';
 import { ui } from '../ui';
 
-// Rank badge colours: gold-medal feel without new colours.
+// The top three ranks get the palette's three accent tones; the rest stay neutral.
 const RANK_STYLES = ['bg-emerald text-emerald-ink', 'bg-mint text-emerald-ink', 'bg-pink text-pink-ink'];
 
 export default function ExamCrunch() {
@@ -88,7 +88,7 @@ export default function ExamCrunch() {
                 className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[20px] border-[1.5px] border-ink bg-white p-4 sm:p-5"
               >
                 <span
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink text-xl font-extrabold ${
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink text-xl font-extrabold tabular-nums ${
                     RANK_STYLES[i] ?? 'bg-mist text-ink'
                   }`}
                 >
@@ -106,7 +106,7 @@ export default function ExamCrunch() {
                     {f.courseCode} · {f.subject} · {f.year}
                   </p>
                 </div>
-                <p className="flex items-center gap-1.5 text-sm font-bold">
+                <p className="flex items-center gap-1.5 text-sm font-bold tabular-nums">
                   <FireIcon className="h-5 w-5" />
                   {f.downloads}
                   <span className="font-medium text-muted">{f.downloads === 1 ? 'download' : 'downloads'} this week</span>

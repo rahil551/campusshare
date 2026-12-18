@@ -179,23 +179,23 @@ function BrandPanel() {
         <span className="text-xl font-extrabold tracking-tight">CampusShare</span>
       </div>
 
-      <div aria-hidden="true" className="relative mx-auto h-[380px] w-full max-w-[420px]">
+      {/* Back cards keep their text near the top; the front card sits lower and only
+          covers their empty lower halves, so every title stays readable. */}
+      <div aria-hidden="true" className="relative mx-auto h-[390px] w-full max-w-[430px]">
         <DeckCard
-          className="top-10 left-0 -rotate-[9deg] bg-pink text-pink-ink"
+          className="top-2 left-0 w-[205px] -rotate-[8deg] bg-pink text-pink-ink"
           pill="bg-pink-ink text-pink"
           subject="Mathematics"
           title="Linear algebra problem set"
-          meta="PDF · 1.7 MB"
         />
         <DeckCard
-          className="top-4 right-0 rotate-[7deg] bg-mint text-emerald-ink"
+          className="top-0 right-0 w-[205px] rotate-[7deg] bg-mint text-emerald-ink"
           pill="bg-emerald-ink text-mint"
           subject="DBMS"
-          title="Normalization notes, 1NF to BCNF"
-          meta="PDF · 2.4 MB"
+          title="Normalization notes"
         />
         <DeckCard
-          className="top-24 left-1/2 -translate-x-1/2 -rotate-1 bg-emerald text-emerald-ink"
+          className="top-[150px] left-1/2 w-[240px] -translate-x-1/2 -rotate-1 bg-emerald text-emerald-ink"
           pill="bg-emerald-ink text-[#d6f5e6]"
           subject="Operating Systems"
           title="OS scheduling cheat sheet"
@@ -226,15 +226,13 @@ function DeckCard({
   pill: string;
   subject: string;
   title: string;
-  meta: string;
+  meta?: string;
 }) {
   return (
-    <div
-      className={`absolute flex h-[260px] w-[230px] flex-col rounded-[28px] border-[1.5px] border-ink p-5 shadow-[6px_6px_0_0_rgba(255,255,255,0.15)] ${className}`}
-    >
+    <div className={`absolute flex h-[230px] flex-col rounded-[28px] border-[1.5px] border-ink p-5 ${className}`}>
       <span className={`self-start rounded-full px-3 py-1 text-xs font-bold ${pill}`}>{subject}</span>
-      <p className="mt-auto text-[22px] leading-[1.1] font-extrabold">{title}</p>
-      <p className="mt-3 text-[13px] font-bold opacity-80">{meta}</p>
+      <p className={`text-[21px] leading-[1.1] font-extrabold ${meta ? 'mt-auto' : 'mt-3'}`}>{title}</p>
+      {meta && <p className="mt-3 text-[13px] font-bold tabular-nums">{meta}</p>}
     </div>
   );
 }

@@ -109,7 +109,7 @@ Each step is one commit, so `git log` shows the same story.
     In code, an audience is now `{ programmes: Programme[], yearOfStudy }` (empty list = everyone).
 
 15. **New design for the whole app**, using the same look as the team's Achievements spec:
-    - **Font:** Schibsted Grotesk (Google Fonts, loaded in `index.html`).
+    - **Font:** Schibsted Grotesk, self-hosted in `public/fonts` (see step 16).
     - **Colours:** ink `#0a0a0a`, emerald `#00a86b`, mint `#c8f2de`, pink `#ffd6e0`, mist `#f2f2f0`,
       muted `#555555`. They're Tailwind colours (`bg-ink`, `text-muted`, `bg-emerald`…), set in `src/index.css`.
     - **Shapes:** 1.5 px black outlines on cards and chips, 28 px corners on big cards, 20 px on small ones,
@@ -123,6 +123,17 @@ Each step is one commit, so `git log` shows the same story.
       box, numbered steps and a live preview card; colourful file pages; Exam Crunch hero with ranked rows;
       Revise with a big progress counter.
     - Checked on a 1280 px desktop, a 700 px window and a 375 px phone.
+16. **Polish pass** (with the [impeccable](https://github.com/pbakaus/impeccable) design skill):
+    - The font is now **self-hosted** (`public/fonts`, SIL Open Font License): no requests to Google,
+      and it works offline and on Amplify with nothing extra.
+    - Sign-in card stack rebuilt so no card covers another card's title (the design checker found
+      titles 63% hidden).
+    - Hard black "offset" shadows replaced with a soft lift (`shadow-lift` in `index.css`).
+    - Removed the small "NITM" label above the Library title and the 1/2/3 numbers on Upload's sections.
+    - Revise shows "1 of 2 files revised" instead of a big-number block.
+    - Placeholder text darkened to pass contrast (7.4:1); themed text cursor, scrollbars and
+      balanced headings; counters use even-width digits.
+    - Design checker: `impeccable detect` reports no findings on desktop and phone.
 
 ## Connecting the real backend
 

@@ -54,7 +54,7 @@ export default function MyFiles() {
           </EmptyState>
         ) : (
           <>
-            <p className="mb-3 text-sm font-bold">
+            <p className="mb-3 text-sm font-bold tabular-nums">
               {files.length} {files.length === 1 ? 'file' : 'files'}
             </p>
             <ul className="divide-y-[1.5px] divide-ink overflow-hidden rounded-[20px] border-[1.5px] border-ink bg-white">

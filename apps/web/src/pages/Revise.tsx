@@ -46,13 +46,11 @@ export default function Revise() {
             aria-label="Progress"
             className="mt-8 rounded-[28px] border-[1.5px] border-ink bg-ink p-6 text-white sm:p-8"
           >
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <p>
-                <span className="text-[44px] leading-none font-extrabold tracking-tight">{doneCount}</span>
-                <span className="text-xl font-bold text-white/60"> / {items.length}</span>
-                <span className="mt-1 block font-medium text-white/80">
-                  {doneCount === items.length ? 'All revised. Nice work!' : 'revised'}
-                </span>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <p className="text-2xl leading-tight font-extrabold tracking-tight tabular-nums">
+                {doneCount === items.length
+                  ? `All ${items.length} ${items.length === 1 ? 'file' : 'files'} revised`
+                  : `${doneCount} of ${items.length} ${items.length === 1 ? 'file' : 'files'} revised`}
               </p>
               {doneCount > 0 && (
                 <button

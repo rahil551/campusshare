@@ -67,7 +67,7 @@ export default function FileCard({ file, preview = false }: { file: CardFile; pr
   return (
     <Link
       to={`/files/${file.id}`}
-      className={`${frame} transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_#0a0a0a] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${ui.focus}`}
+      className={`${frame} transition-[transform,box-shadow] duration-300 ease-out-expo hover:-translate-y-1 hover:shadow-lift motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${ui.focus}`}
     >
       {body}
     </Link>

@@ -52,7 +52,7 @@ export default function Toaster({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-[20px] border-[1.5px] py-2.5 pr-2 pl-3 text-sm font-medium shadow-[4px_4px_0_0_rgba(10,10,10,0.18)] ${TONES[t.tone]}`}
+            className={`pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-[20px] border-[1.5px] py-2.5 pr-2 pl-3 text-sm font-medium shadow-lift ${TONES[t.tone]}`}
           >
             {t.tone === 'error' && <AlertIcon className="h-5 w-5 shrink-0" />}
             {t.tone === 'success' && (

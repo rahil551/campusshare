@@ -43,19 +43,13 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-function Section({ step, title, children }: { step: number; title: string; children: ReactNode }) {
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section className={`${ui.card} p-5 sm:p-6`} aria-labelledby={`step-${step}`}>
-      <h2 id={`step-${step}`} className="flex items-center gap-3 text-lg font-extrabold">
-        <span
-          aria-hidden="true"
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-sm font-extrabold text-white"
-        >
-          {step}
-        </span>
+    <section className={`${ui.card} p-5 sm:p-6`} aria-labelledby={id}>
+      <h2 id={id} className="text-lg font-extrabold">
         {title}
       </h2>
-      <div className="mt-5">{children}</div>
+      <div className="mt-4">{children}</div>
     </section>
   );
 }
@@ -194,7 +188,7 @@ export default function Upload() {
         className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]"
       >
         <fieldset disabled={busy} className="min-w-0 space-y-6">
-          <Section step={1} title="Choose a file">
+          <Section id="upload-file" title="Choose a file">
             {/* The real file input is hidden; this box shows a focus ring when it has keyboard focus. */}
             <div className="rounded-[20px] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ink">
             {file ? (
@@ -258,12 +252,12 @@ export default function Upload() {
             </div>
           </Section>
 
-          <Section step={2} title="Describe it">
+          <Section id="upload-details" title="Describe it">
             <div className="space-y-5">
               <div className="space-y-1.5">
                 <div className="flex items-baseline justify-between gap-3">
                   <label htmlFor="title" className={ui.label}>Title</label>
-                  <span className="text-xs text-muted" aria-hidden="true">{title.length}/{TITLE_MAX}</span>
+                  <span className="text-xs text-muted tabular-nums" aria-hidden="true">{title.length}/{TITLE_MAX}</span>
                 </div>
                 <input
                   id="title"
@@ -329,7 +323,7 @@ export default function Upload() {
             </div>
           </Section>
 
-          <Section step={3} title="Who can see it?">
+          <Section id="upload-access" title="Who can see it?">
             <AudiencePicker value={access} onChange={setAccess} hideLegend />
           </Section>
         </fieldset>
@@ -343,7 +337,7 @@ export default function Upload() {
 
           {busy && (
             <div className="space-y-2">
-              <div className="flex justify-between text-sm font-bold">
+              <div className="flex justify-between text-sm font-bold tabular-nums">
                 <span>Uploading…</span>
                 <span>{progress}%</span>
               </div>

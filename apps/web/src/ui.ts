@@ -5,9 +5,9 @@ const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 
 // No size, corners or padding: fields with an icon or button inside add their own.
 const inputBase =
-  'w-full border-[1.5px] border-ink bg-white text-ink placeholder:text-muted/80 outline-none transition-shadow focus:ring-4 focus:ring-emerald/30 disabled:bg-mist aria-[invalid=true]:border-pink-ink aria-[invalid=true]:bg-pink/30 aria-[invalid=true]:focus:ring-pink';
+  'w-full border-[1.5px] border-ink bg-white text-ink placeholder:text-muted outline-none transition-shadow focus:ring-4 focus:ring-emerald/30 disabled:bg-mist aria-[invalid=true]:border-pink-ink aria-[invalid=true]:bg-pink/30 aria-[invalid=true]:focus:ring-pink';
 
-const button = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-bold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${focus}`;
+const button = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-bold whitespace-nowrap transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-50 ${focus}`;
 
 export const ui = {
   focus,
@@ -34,7 +34,6 @@ export const ui = {
   skeleton: 'rounded-[20px] bg-mist motion-safe:animate-pulse',
 
   // Page titles
-  eyebrow: 'text-[13px] font-medium text-muted',
   title: 'text-[30px] leading-tight font-extrabold tracking-tight',
   lead: 'mt-1 text-muted',
 };
