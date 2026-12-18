@@ -3,8 +3,8 @@ import { JwtGuard } from '../auth/jwt.guard.js';
 import type { AuthUser } from '../auth/jwt.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { createFileSchema, listPublicSchema } from './files.schema.js';
-import type { CreateFileInput, ListPublicQuery } from './files.schema.js';
+import { createFileSchema, crunchSchema, listPublicSchema } from './files.schema.js';
+import type { CreateFileInput, CrunchQuery, ListPublicQuery } from './files.schema.js';
 import { FilesService } from './files.service.js';
 
 @Controller('files')
@@ -30,6 +30,16 @@ export class FilesController {
   @Get('public')
   listPublic(@CurrentUser() user: AuthUser, @Query(new ZodPipe(listPublicSchema)) query: ListPublicQuery) {
     return this.files.listPublic(user, query);
+  }
+
+  @Get('crunch')
+  crunch(@CurrentUser() user: AuthUser, @Query(new ZodPipe(crunchSchema)) query: CrunchQuery) {
+    return this.files.crunch(user, query);
+  }
+
+  @Get(':id/download')
+  download(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.files.download(user, id);
   }
 
   @Get(':id')

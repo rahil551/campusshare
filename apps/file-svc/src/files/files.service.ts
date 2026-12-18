@@ -1,14 +1,24 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { DeleteObjectCommand, HeadObjectCommand, NotFound, PutObjectCommand } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  NotFound,
+  PutObjectCommand,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'node:crypto';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import type { AuthUser } from '../auth/jwt.guard.js';
-import { EXTENSIONS, type CreateFileInput, type ListPublicQuery } from './files.schema.js';
+import { EXTENSIONS, type CreateFileInput, type CrunchQuery, type ListPublicQuery } from './files.schema.js';
 
 const UPLOAD_URL_TTL_SECONDS = 600;
+const DOWNLOAD_URL_TTL_SECONDS = 300;
 const PAGE_SIZE = 50;
+const CRUNCH_DAYS = 7;
+const CRUNCH_SIZE = 10;
 
 const FILE_FIELDS = {
   id: true,
@@ -17,6 +27,7 @@ const FILE_FIELDS = {
   courseCode: true,
   university: true,
   year: true,
+  type: true,
   originalName: true,
   sizeBytes: true,
   mimeType: true,
@@ -82,15 +93,64 @@ export class FilesService {
   }
 
   async findOne(user: AuthUser, id: string) {
-    const file = await this.prisma.file.findFirst({
-      where: {
-        id,
-        status: 'READY',
-        OR: [{ ownerId: user.userId }, { visibility: 'PUBLIC', collegeId: user.collegeId }],
-      },
-      select: FILE_FIELDS,
-    });
+    const file = await this.prisma.file.findFirst({ where: { id, ...this.visibleTo(user) }, select: FILE_FIELDS });
     if (!file) throw new NotFoundException();
     return file;
+  }
+
+  async download(user: AuthUser, id: string) {
+    const file = await this.prisma.file.findFirst({
+      where: { id, ...this.visibleTo(user) },
+      select: { objectKey: true, originalName: true },
+    });
+    if (!file) throw new NotFoundException();
+
+    await this.prisma.download.upsert({
+      where: { fileId_userId: { fileId: id, userId: user.userId } },
+      create: { fileId: id, userId: user.userId },
+      update: { downloadedAt: new Date() },
+    });
+
+    const url = await getSignedUrl(
+      this.storage.client,
+      new GetObjectCommand({
+        Bucket: this.storage.bucket,
+        Key: file.objectKey,
+        ResponseContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(file.originalName)}`,
+      }),
+      { expiresIn: DOWNLOAD_URL_TTL_SECONDS },
+    );
+    return { url };
+  }
+
+  async crunch(user: AuthUser, query: CrunchQuery) {
+    const since = new Date(Date.now() - CRUNCH_DAYS * 24 * 60 * 60 * 1000);
+    const top = await this.prisma.download.groupBy({
+      by: ['fileId'],
+      where: {
+        downloadedAt: { gte: since },
+        file: { ...query, collegeId: user.collegeId, visibility: 'PUBLIC', status: 'READY' },
+      },
+      _count: { _all: true },
+      orderBy: { _count: { fileId: 'desc' } },
+      take: CRUNCH_SIZE,
+    });
+
+    const files = await this.prisma.file.findMany({
+      where: { id: { in: top.map((t) => t.fileId) } },
+      select: FILE_FIELDS,
+    });
+    const byId = new Map(files.map((f) => [f.id, f]));
+    return top.flatMap((t) => {
+      const file = byId.get(t.fileId);
+      return file ? [{ ...file, downloads: t._count._all }] : [];
+    });
+  }
+
+  private visibleTo(user: AuthUser): Prisma.FileWhereInput {
+    return {
+      status: 'READY',
+      OR: [{ ownerId: user.userId }, { visibility: 'PUBLIC', collegeId: user.collegeId }],
+    };
   }
 }
