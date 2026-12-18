@@ -1,10 +1,22 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtGuard } from '../auth/jwt.guard.js';
 import type { AuthUser } from '../auth/jwt.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { createFileSchema, crunchSchema, listPublicSchema } from './files.schema.js';
-import type { CreateFileInput, CrunchQuery, ListPublicQuery } from './files.schema.js';
+import { createFileSchema, crunchSchema, listPublicSchema, updateFileSchema } from './files.schema.js';
+import type { CreateFileInput, CrunchQuery, ListPublicQuery, UpdateFileInput } from './files.schema.js';
 import { FilesService } from './files.service.js';
 
 @Controller('files')
@@ -45,5 +57,20 @@ export class FilesController {
   @Get(':id')
   findOne(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.files.findOne(user, id);
+  }
+
+  @Patch(':id')
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(updateFileSchema)) body: UpdateFileInput,
+  ) {
+    return this.files.update(user, id, body);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  remove(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.files.remove(user, id);
   }
 }

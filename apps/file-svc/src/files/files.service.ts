@@ -12,7 +12,13 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import type { AuthUser } from '../auth/jwt.guard.js';
-import { EXTENSIONS, type CreateFileInput, type CrunchQuery, type ListPublicQuery } from './files.schema.js';
+import {
+  EXTENSIONS,
+  type CreateFileInput,
+  type CrunchQuery,
+  type ListPublicQuery,
+  type UpdateFileInput,
+} from './files.schema.js';
 
 const UPLOAD_URL_TTL_SECONDS = 600;
 const DOWNLOAD_URL_TTL_SECONDS = 300;
@@ -145,6 +151,23 @@ export class FilesService {
       const file = byId.get(t.fileId);
       return file ? [{ ...file, downloads: t._count._all }] : [];
     });
+  }
+
+  async update(user: AuthUser, id: string, input: UpdateFileInput) {
+    await this.findOwned(user, id);
+    return this.prisma.file.update({ where: { id }, data: input, select: FILE_FIELDS });
+  }
+
+  async remove(user: AuthUser, id: string) {
+    const file = await this.findOwned(user, id);
+    await this.prisma.file.delete({ where: { id } });
+    await this.storage.client.send(new DeleteObjectCommand({ Bucket: this.storage.bucket, Key: file.objectKey }));
+  }
+
+  private async findOwned(user: AuthUser, id: string) {
+    const file = await this.prisma.file.findFirst({ where: { id, ownerId: user.userId }, select: { objectKey: true } });
+    if (!file) throw new NotFoundException();
+    return file;
   }
 
   private visibleTo(user: AuthUser): Prisma.FileWhereInput {
