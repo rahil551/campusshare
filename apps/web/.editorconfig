@@ -1,0 +1,8 @@
+root = true
+
+# Save every file as UTF-8 so characters like … · ← “ ” don't turn into â€¦
+[*]
+charset = utf-8
+insert_final_newline = true
+indent_style = space
+indent_size = 2

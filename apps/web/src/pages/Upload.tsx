@@ -88,7 +88,7 @@ export default function Upload() {
     return (
       <div className="max-w-xl rounded-lg border border-green-200 bg-green-50 p-6">
         <h1 className="text-xl font-semibold text-green-900">Uploaded</h1>
-        <p className="mt-1 text-green-900">â€œ{upload.data.title}â€ is now in your files.</p>
+        <p className="mt-1 text-green-900">“{upload.data.title}” is now in your files.</p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
             to={`/files/${upload.data.id}`}
@@ -140,7 +140,7 @@ export default function Upload() {
               className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-gray-200 file:px-4 file:py-2 file:font-medium hover:file:bg-gray-300"
             />
             <p id="file-help" className="text-sm text-gray-600">
-              {file ? `${file.name} Â· ${formatSize(file.size)}` : 'PDF, Word, PowerPoint or image, up to 50 MB.'}
+              {file ? `${file.name} · ${formatSize(file.size)}` : 'PDF, Word, PowerPoint or image, up to 50 MB.'}
             </p>
             <FieldError id="file-error" message={errors.file} />
           </div>
@@ -171,7 +171,7 @@ export default function Upload() {
                 aria-describedby="subject-error"
                 className={input}
               >
-                <option value="">Chooseâ€¦</option>
+                <option value="">Choose…</option>
                 {SUBJECTS.map((s) => (
                   <option key={s} value={s}>{s}</option>
                 ))}
@@ -202,7 +202,7 @@ export default function Upload() {
                 aria-describedby="year-error"
                 className={input}
               >
-                <option value="">Chooseâ€¦</option>
+                <option value="">Choose…</option>
                 {YEARS.map((y) => (
                   <option key={y} value={y}>{y}</option>
                 ))}
@@ -246,7 +246,7 @@ export default function Upload() {
           {busy && (
             <div className="space-y-1">
               <div className="flex justify-between text-sm">
-                <span>Uploadingâ€¦</span>
+                <span>Uploading…</span>
                 <span>{progress}%</span>
               </div>
               <div
@@ -272,7 +272,7 @@ export default function Upload() {
             type="submit"
             className="rounded-md bg-blue-700 px-5 py-2.5 font-medium text-white hover:bg-blue-800 disabled:opacity-60"
           >
-            {busy ? 'Uploadingâ€¦' : 'Upload'}
+            {busy ? 'Uploading…' : 'Upload'}
           </button>
         </fieldset>
       </form>

@@ -132,7 +132,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
               type="submit"
               className="rounded-md bg-blue-700 px-5 py-2.5 font-medium text-white hover:bg-blue-800 disabled:opacity-60"
             >
-              {save.isPending ? 'Savingâ€¦' : 'Save'}
+              {save.isPending ? 'Saving…' : 'Save'}
             </button>
             {saved && (
               <p role="status" className="text-sm text-green-800">Saved.</p>
@@ -151,7 +151,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
           disabled={leave.isPending}
           className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-100 disabled:opacity-60"
         >
-          {leave.isPending ? 'Signing outâ€¦' : 'Sign out'}
+          {leave.isPending ? 'Signing out…' : 'Sign out'}
         </button>
       </div>
     </div>

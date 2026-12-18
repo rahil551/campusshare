@@ -60,7 +60,7 @@ export default function MyFiles() {
                     <td className="px-4 py-3 font-medium">
                       {f.title}
                       {f.status === 'PENDING' && (
-                        <span className="ml-2 text-xs font-normal text-orange-700">Uploadingâ€¦</span>
+                        <span className="ml-2 text-xs font-normal text-orange-700">Uploading…</span>
                       )}
                     </td>
                     <td className={td}>{f.courseCode}</td>
