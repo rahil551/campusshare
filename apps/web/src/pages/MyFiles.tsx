@@ -48,7 +48,7 @@ export default function MyFiles() {
                 <tr>
                   <th scope="col" className={th}>Title</th>
                   <th scope="col" className={th}>Course</th>
-                  <th scope="col" className={th}>Visibility</th>
+                  <th scope="col" className={th}>Who can see it</th>
                   <th scope="col" className={th}>Size</th>
                   <th scope="col" className={th}>Uploaded</th>
                   <th scope="col" className={th}><span className="sr-only">Actions</span></th>
@@ -64,7 +64,7 @@ export default function MyFiles() {
                       )}
                     </td>
                     <td className={td}>{f.courseCode}</td>
-                    <td className="px-4 py-3"><VisibilityChip visibility={f.visibility} /></td>
+                    <td className="px-4 py-3"><VisibilityChip access={f} /></td>
                     <td className={td}>{formatSize(f.sizeBytes)}</td>
                     <td className={td}>{formatDate(f.createdAt)}</td>
                     <td className="px-4 py-3 text-right">

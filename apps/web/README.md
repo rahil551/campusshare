@@ -61,3 +61,15 @@ Each step is one commit, so `git log` shows the same story.
      in `src/api/auth.ts`; the domain is `COLLEGE_DOMAIN` in `src/constants.ts`.
    - Every screen now needs you to be signed in: if you aren't, the app sends you to `/login`.
      In mock mode any password works and you stay signed in until you close the tab or press Sign out.
+8. **Who can see it**: on Upload (and later on the file page) you pick one of
+   **Only me** (private), **All students**, **B.Tech**, **M.Tech** or **PhD**, plus a
+   **Year of study** (All years, 1st year, 2nd year…; M.Tech stops at 2nd, B.Tech at 4th, PhD at 5th).
+   A line under the choices says who will see it, e.g. "Visible to: 2nd-year B.Tech students".
+   - The rule is `canSee` in `src/audience.ts`: owners always see their own files; everyone
+     else sees a public file only if their programme and year match.
+   - Profile now has a **Programme** field. Your year of study comes from your semester
+     (semesters 1-2 = 1st year, 3-4 = 2nd year…).
+   - The shared picker is `src/components/AudiencePicker.tsx`.
+   - In the mock data, "Computer Networks 2023 mid-sem" is for M.Tech only and
+     "Linear algebra problem set" is for 2nd-year B.Tech only, so changing your
+     programme in Profile changes what the Library shows.

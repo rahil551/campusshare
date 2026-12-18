@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { deleteFile, getDownloadUrl, getFile, setVisibility } from '../api/files';
+import { deleteFile, getDownloadUrl, getFile, setAccess } from '../api/files';
 import { getMe } from '../api/me';
 import VisibilityChip from '../components/VisibilityChip';
+import AudiencePicker from '../components/AudiencePicker';
 import LoadError from '../components/LoadError';
 import NotFound from './NotFound';
 import { formatDate, formatSize } from '../format';
-import type { FileItem } from '../types';
+import { describeAccess } from '../audience';
+import { COLLEGE_NAME } from '../constants';
+import type { Access } from '../types';
 
 const primary =
   'rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60';
@@ -22,18 +25,17 @@ export default function FileDetail() {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState('');
+  // The owner's unsaved choice in "Change who can see it"; null when the panel is closed.
+  const [draftAccess, setDraftAccess] = useState<Access | null>(null);
 
   const fileQuery = useQuery({ queryKey: ['files', 'detail', id], queryFn: () => getFile(id) });
   const meQuery = useQuery({ queryKey: ['me'], queryFn: getMe });
 
-  const changeVisibility = useMutation({
-    mutationFn: (v: FileItem['visibility']) => setVisibility(id, v),
+  const changeAccess = useMutation({
+    mutationFn: (access: Access) => setAccess(id, access),
     onSuccess: (f) => {
-      setNotice(
-        f.visibility === 'PUBLIC'
-          ? 'Now public: every student at your college can find it.'
-          : 'Now private: only you can see it.',
-      );
+      setDraftAccess(null);
+      setNotice(`Saved. Visible to: ${describeAccess(f, COLLEGE_NAME)}.`);
       return queryClient.invalidateQueries({ queryKey: ['files'] });
     },
   });
@@ -69,7 +71,6 @@ export default function FileDetail() {
   if (!file) return <NotFound />;
 
   const isOwner = meQuery.data?.id === file.ownerId;
-  const isPublic = file.visibility === 'PUBLIC';
   const details = [
     { label: 'Subject', value: file.subject },
     { label: 'Uploaded by', value: file.ownerName },
@@ -77,6 +78,7 @@ export default function FileDetail() {
     { label: 'Size', value: formatSize(file.sizeBytes) },
     { label: 'Uploaded', value: formatDate(file.createdAt) },
     { label: 'Status', value: file.status === 'READY' ? 'Ready' : 'Still uploading' },
+    { label: 'Visible to', value: describeAccess(file, COLLEGE_NAME) },
   ];
 
   return (
@@ -93,7 +95,7 @@ export default function FileDetail() {
             </p>
             <h1 className="mt-1 text-2xl font-semibold">{file.title}</h1>
           </div>
-          <VisibilityChip visibility={file.visibility} />
+          <VisibilityChip access={file} />
         </div>
 
         <dl className="mt-5 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
@@ -116,14 +118,18 @@ export default function FileDetail() {
           </button>
           {isOwner && (
             <>
-              <button
-                type="button"
-                onClick={() => changeVisibility.mutate(isPublic ? 'PRIVATE' : 'PUBLIC')}
-                disabled={changeVisibility.isPending}
-                className={secondary}
-              >
-                {isPublic ? 'Make private' : 'Make public'}
-              </button>
+              {!draftAccess && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotice('');
+                    setDraftAccess({ visibility: file.visibility, audience: { ...file.audience } });
+                  }}
+                  className={secondary}
+                >
+                  Change who can see it
+                </button>
+              )}
               {!confirming && (
                 <button type="button" onClick={() => setConfirming(true)} className={dangerOutline}>
                   Delete
@@ -138,7 +144,29 @@ export default function FileDetail() {
             {notice}
           </p>
         )}
-        {(changeVisibility.isError || remove.isError) && (
+        {isOwner && draftAccess && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              changeAccess.mutate(draftAccess);
+            }}
+            className="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-4"
+          >
+            <fieldset disabled={changeAccess.isPending} className="space-y-4">
+              <AudiencePicker value={draftAccess} onChange={setDraftAccess} />
+              <div className="flex flex-wrap gap-3">
+                <button type="submit" className={primary}>
+                  {changeAccess.isPending ? 'Saving…' : 'Save'}
+                </button>
+                <button type="button" onClick={() => setDraftAccess(null)} className={secondary}>
+                  Cancel
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        )}
+
+        {(changeAccess.isError || remove.isError) && (
           <p role="alert" className="mt-4 text-sm text-red-700">
             That didn't work. Try again.
           </p>

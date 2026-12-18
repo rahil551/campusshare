@@ -13,7 +13,7 @@ export async function getMe(): Promise<Profile> {
   return { ...mockProfile, email };
 }
 
-export type ProfileUpdate = Pick<Profile, 'displayName' | 'department' | 'semester'>;
+export type ProfileUpdate = Pick<Profile, 'displayName' | 'department' | 'programme' | 'semester'>;
 
 // Later: PATCH /api/me
 export async function updateMe(changes: ProfileUpdate): Promise<Profile> {

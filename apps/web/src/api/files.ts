@@ -1,6 +1,7 @@
 // File data for the screens. Returns mock data for now;
 // when the BFF is ready, only this file changes.
-import type { FileItem } from '../types';
+import type { Access, FileItem } from '../types';
+import { canSee } from '../audience';
 import { ME_ID, mockFiles, mockProfile } from './mock';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -12,6 +13,7 @@ export type PublicFilters = {
 };
 
 // Later: GET /api/files/public?q=&subject=&year=
+// Only public files the signed-in student is allowed to see (their programme and year).
 export async function listPublicFiles(filters: PublicFilters = {}): Promise<FileItem[]> {
   await delay(400);
   const q = (filters.q ?? '').trim().toLowerCase();
@@ -19,6 +21,7 @@ export async function listPublicFiles(filters: PublicFilters = {}): Promise<File
     (f) =>
       f.visibility === 'PUBLIC' &&
       f.status === 'READY' &&
+      canSee(f, mockProfile) &&
       (!q || f.title.toLowerCase().includes(q) || f.courseCode.toLowerCase().includes(q)) &&
       (!filters.subject || f.subject === filters.subject) &&
       (!filters.year || f.year === filters.year),
@@ -31,21 +34,19 @@ export async function listMyFiles(): Promise<FileItem[]> {
   return mockFiles.filter((f) => f.ownerId === ME_ID);
 }
 
-// Later: GET /api/files/:id (404 for someone else's private file)
+// Later: GET /api/files/:id (404 when you're not allowed to see it)
 export async function getFile(id: string): Promise<FileItem | null> {
   await delay(300);
   const file = mockFiles.find((f) => f.id === id);
-  if (!file) return null;
-  if (file.visibility === 'PRIVATE' && file.ownerId !== ME_ID) return null;
-  return file;
+  if (!file || !canSee(file, mockProfile)) return null;
+  return { ...file };
 }
 
-export type NewFileInput = {
+export type NewFileInput = Access & {
   title: string;
   subject: string;
   courseCode: string;
   year: number;
-  visibility: FileItem['visibility'];
 };
 
 // Mock upload with fake progress.
@@ -84,12 +85,13 @@ export function uploadFile(
   });
 }
 
-// Later: PATCH /api/files/:id
-export async function setVisibility(id: string, visibility: FileItem['visibility']): Promise<FileItem> {
+// Later: PATCH /api/files/:id with { visibility, audience }
+export async function setAccess(id: string, access: Access): Promise<FileItem> {
   await delay(300);
   const file = mockFiles.find((f) => f.id === id && f.ownerId === ME_ID);
   if (!file) throw new Error('Not found');
-  file.visibility = visibility;
+  file.visibility = access.visibility;
+  file.audience = { ...access.audience };
   return { ...file };
 }
 

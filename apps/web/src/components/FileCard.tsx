@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { FileItem } from '../types';
 import { formatDate, formatSize } from '../format';
+import VisibilityChip from './VisibilityChip';
 
 export default function FileCard({ file }: { file: FileItem }) {
   return (
@@ -13,6 +14,11 @@ export default function FileCard({ file }: { file: FileItem }) {
       </p>
       <h2 className="mt-1 font-semibold">{file.title}</h2>
       <p className="mt-1 text-sm text-gray-600">{file.subject}</p>
+      {(file.audience.programme || file.audience.yearOfStudy) && (
+        <p className="mt-2">
+          <VisibilityChip access={file} />
+        </p>
+      )}
       <p className="mt-3 text-xs text-gray-600">
         {file.ownerName} · {formatSize(file.sizeBytes)} · {formatDate(file.createdAt)}
       </p>

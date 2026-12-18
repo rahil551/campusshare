@@ -3,9 +3,13 @@ import { Link } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { uploadFile } from '../api/files';
 import type { NewFileInput } from '../api/files';
-import { SUBJECTS, YEARS } from '../constants';
+import { COLLEGE_NAME, SUBJECTS, YEARS } from '../constants';
 import { formatSize } from '../format';
-import type { FileItem } from '../types';
+import { describeAccess, EVERYONE } from '../audience';
+import AudiencePicker from '../components/AudiencePicker';
+import type { Access } from '../types';
+
+const PRIVATE: Access = { visibility: 'PRIVATE', audience: EVERYONE };
 
 const MAX_BYTES = 50 * 1024 * 1024;
 const ACCEPT = '.pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg';
@@ -31,7 +35,7 @@ export default function Upload() {
   const [subject, setSubject] = useState('');
   const [courseCode, setCourseCode] = useState('');
   const [year, setYear] = useState('');
-  const [visibility, setVisibility] = useState<FileItem['visibility']>('PRIVATE');
+  const [access, setAccess] = useState<Access>(PRIVATE);
   const [errors, setErrors] = useState<Errors>({});
   const [progress, setProgress] = useState(0);
   const [fileInputKey, setFileInputKey] = useState(0);
@@ -65,7 +69,7 @@ export default function Upload() {
         subject,
         courseCode: courseCode.trim().toUpperCase(),
         year: Number(year),
-        visibility,
+        ...access,
       },
       file,
     });
@@ -79,7 +83,7 @@ export default function Upload() {
     setSubject('');
     setCourseCode('');
     setYear('');
-    setVisibility('PRIVATE');
+    setAccess(PRIVATE);
     setErrors({});
     setProgress(0);
   }
@@ -89,6 +93,9 @@ export default function Upload() {
       <div className="max-w-xl rounded-lg border border-green-200 bg-green-50 p-6">
         <h1 className="text-xl font-semibold text-green-900">Uploaded</h1>
         <p className="mt-1 text-green-900">“{upload.data.title}” is now in your files.</p>
+        <p className="mt-1 text-sm text-green-900">
+          Visible to: <span className="font-medium">{describeAccess(upload.data, COLLEGE_NAME)}</span>
+        </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
             to={`/files/${upload.data.id}`}
@@ -116,7 +123,9 @@ export default function Upload() {
   return (
     <div className="max-w-xl">
       <h1 className="text-2xl font-semibold">Upload</h1>
-      <p className="mt-1 text-sm text-gray-600">Share notes or a past paper. Files are private unless you make them public.</p>
+      <p className="mt-1 text-sm text-gray-600">
+        Share notes or a past paper. Files are private until you choose who can see them.
+      </p>
 
       <form
         noValidate
@@ -211,37 +220,7 @@ export default function Upload() {
             </div>
           </div>
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Who can see it?</legend>
-            <label className="flex items-start gap-2">
-              <input
-                type="radio"
-                name="visibility"
-                value="PRIVATE"
-                checked={visibility === 'PRIVATE'}
-                onChange={() => setVisibility('PRIVATE')}
-                className="mt-1"
-              />
-              <span>
-                <span className="font-medium">Private</span>
-                <span className="block text-sm text-gray-600">Only you</span>
-              </span>
-            </label>
-            <label className="flex items-start gap-2">
-              <input
-                type="radio"
-                name="visibility"
-                value="PUBLIC"
-                checked={visibility === 'PUBLIC'}
-                onChange={() => setVisibility('PUBLIC')}
-                className="mt-1"
-              />
-              <span>
-                <span className="font-medium">Public</span>
-                <span className="block text-sm text-gray-600">Every signed-in student at your college</span>
-              </span>
-            </label>
-          </fieldset>
+          <AudiencePicker value={access} onChange={setAccess} />
 
           {busy && (
             <div className="space-y-1">
