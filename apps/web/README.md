@@ -134,6 +134,9 @@ Each step is one commit, so `git log` shows the same story.
     - Placeholder text darkened to pass contrast (7.4:1); themed text cursor, scrollbars and
       balanced headings; counters use even-width digits.
     - Design checker: `impeccable detect` reports no findings on desktop and phone.
+17. **PRODUCT.md**: who CampusShare is for and why, written with `/impeccable init`: any college,
+    each campus its own private space, used all semester, replacing WhatsApp groups, Drive links and
+    photocopies. Design tools read it before changing the app.
 
 ## Connecting the real backend
 
