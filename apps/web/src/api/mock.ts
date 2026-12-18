@@ -84,3 +84,15 @@ export const mockFiles: FileItem[] = [
     visibility: 'PRIVATE', audience: ALL, status: 'PENDING', createdAt: '2026-12-18T07:10:00Z',
   },
 ];
+
+// Downloads in the last 7 days, per file, for Exam Crunch.
+// Like the backend, each student counts once per file.
+export const mockWeeklyDownloads = new Map<string, number>([
+  ['f1', 14],
+  ['f2', 9],
+  ['f3', 21],
+  ['f5', 7],
+  ['f6', 4],
+  ['f7', 11],
+]);
+export const mockDownloadedByMe = new Set<string>();

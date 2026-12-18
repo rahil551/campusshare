@@ -1,8 +1,8 @@
 // File data for the screens. Returns mock data for now;
 // when the BFF is ready, only this file changes.
-import type { Access, FileItem } from '../types';
+import type { Access, CrunchItem, FileItem } from '../types';
 import { canSee } from '../audience';
-import { ME_ID, mockFiles, mockProfile } from './mock';
+import { ME_ID, mockDownloadedByMe, mockFiles, mockProfile, mockWeeklyDownloads } from './mock';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -103,9 +103,33 @@ export async function deleteFile(id: string): Promise<void> {
   mockFiles.splice(index, 1);
 }
 
-// Later: GET /api/files/:id/download -> a short-lived URL to open.
-// Mock: there is no real file yet, so it returns null.
-export async function getDownloadUrl(_id: string): Promise<string | null> {
+// Later: GET /api/files/:id/download -> { url }, a short-lived link to open.
+// The backend also records the download for Exam Crunch.
+// Mock: there is no real file yet, so it returns null (but still counts the download).
+export async function getDownloadUrl(id: string): Promise<string | null> {
   await delay(200);
+  if (!mockDownloadedByMe.has(id)) {
+    mockDownloadedByMe.add(id);
+    mockWeeklyDownloads.set(id, (mockWeeklyDownloads.get(id) ?? 0) + 1);
+  }
   return null;
+}
+
+// Later: GET /api/files/crunch?courseCode=CS301
+// The 10 public files downloaded most in the last 7 days, most downloaded first.
+export async function listCrunch(courseCode?: string): Promise<CrunchItem[]> {
+  await delay(400);
+  const code = courseCode?.trim().toUpperCase();
+  return mockFiles
+    .filter(
+      (f) =>
+        f.visibility === 'PUBLIC' &&
+        f.status === 'READY' &&
+        canSee(f, mockProfile) &&
+        (!code || f.courseCode === code),
+    )
+    .map((f) => ({ ...f, downloads: mockWeeklyDownloads.get(f.id) ?? 0 }))
+    .filter((f) => f.downloads > 0)
+    .sort((a, b) => b.downloads - a.downloads)
+    .slice(0, 10);
 }

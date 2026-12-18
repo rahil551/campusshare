@@ -34,7 +34,11 @@ src/
   api/          Talks to the backend. Mock data lives here (mock.ts); screens never import it.
   components/   Pieces shared by screens (layout, cards, chips, error box).
   pages/        One file per screen.
-  constants.ts  Lists used in forms (subjects, years).
+  audience.ts   Who can see a file: labels and the canSee rule.
+  constants.ts  Lists used in forms (subjects, years, programmes) and the college domain.
+  hooks.ts      Small React helpers (debounced value, online/offline).
+  revise.ts     The Revise list, saved in the browser.
+  toast.ts      useToast() for pop-up messages.
   format.ts     Formats sizes and dates.
   types.ts      Shapes of a file and a user profile.
   router.tsx    Which URL shows which screen.
@@ -83,3 +87,12 @@ Each step is one commit, so `git log` shows the same story.
    - **Errors**: a red box with **Try again** when loading fails; a full "Something went wrong"
      page with **Reload** if a screen crashes (`src/pages/RouteError.tsx`); an amber banner when you're offline.
    - The Library waits until you pause typing (0.3 s) before searching (`useDebouncedValue` in `src/hooks.ts`).
+10. **Exam Crunch** (`/crunch`): the 10 public files downloaded most in the last 7 days at your
+    college, most downloaded first, with an optional course-code filter (e.g. `CS301`).
+    It matches the backend's `GET /files/crunch?courseCode=` endpoint. Every download you make
+    counts once per file, like on the backend.
+11. **Revise** (`/revise`): your personal revision checklist. Press **Add to Revise** on a file
+    page or in Exam Crunch; on Revise, files are grouped by subject, you tick them off as you
+    revise, a bar shows your progress, and **Clear revised files** tidies up.
+    The list is saved in this browser (localStorage), one list per signed-in email, so it works
+    without the backend. The code is in `src/revise.ts`.

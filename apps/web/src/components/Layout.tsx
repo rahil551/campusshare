@@ -7,6 +7,8 @@ import { useOnline } from '../hooks';
 
 const links = [
   { to: '/', label: 'Library', end: true },
+  { to: '/crunch', label: 'Exam Crunch' },
+  { to: '/revise', label: 'Revise' },
   { to: '/mine', label: 'My files' },
   { to: '/upload', label: 'Upload' },
   { to: '/profile', label: 'Profile' },

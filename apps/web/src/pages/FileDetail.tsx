@@ -5,6 +5,7 @@ import { deleteFile, getDownloadUrl, getFile, setAccess } from '../api/files';
 import { getMe } from '../api/me';
 import VisibilityChip from '../components/VisibilityChip';
 import AudiencePicker from '../components/AudiencePicker';
+import ReviseButton from '../components/ReviseButton';
 import LoadError from '../components/LoadError';
 import NotFound from './NotFound';
 import { formatDate, formatSize } from '../format';
@@ -56,6 +57,8 @@ export default function FileDetail() {
     onSuccess: (url) => {
       if (url) window.open(url, '_blank', 'noopener');
       else toast('Downloads start working once the backend is connected.', 'info');
+      // The download counts towards Exam Crunch.
+      return queryClient.invalidateQueries({ queryKey: ['files', 'crunch'] });
     },
     onError: () => toast("Couldn't start the download. Try again.", 'error'),
   });
@@ -120,6 +123,7 @@ export default function FileDetail() {
           >
             Download
           </button>
+          {file.status === 'READY' && <ReviseButton file={file} />}
           {isOwner && (
             <>
               {!draftAccess && (

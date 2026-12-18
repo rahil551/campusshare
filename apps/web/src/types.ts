@@ -31,6 +31,9 @@ export type FileItem = {
   createdAt: string;
 };
 
+// A file in Exam Crunch: how many students downloaded it in the last 7 days.
+export type CrunchItem = FileItem & { downloads: number };
+
 export type Profile = {
   id: string;
   email: string;
