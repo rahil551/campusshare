@@ -1,3 +1,6 @@
+import { ui } from '../ui';
+import { AlertIcon } from './icons';
+
 export default function LoadError({
   onRetry,
   message = 'Something went wrong while loading.',
@@ -8,13 +11,18 @@ export default function LoadError({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+      className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border-[1.5px] border-pink-ink bg-pink p-4 text-pink-ink sm:p-5"
     >
-      <p>{message} Check your connection and try again.</p>
+      <p className="flex items-start gap-3">
+        <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
+        <span>
+          <span className="font-bold">{message}</span> Check your connection and try again.
+        </span>
+      </p>
       <button
         type="button"
         onClick={onRetry}
-        className="rounded-md border border-red-300 bg-white px-3 py-1.5 font-medium text-red-800 hover:bg-red-100"
+        className={`inline-flex min-h-11 items-center rounded-full border-[1.5px] border-pink-ink bg-white px-5 text-[15px] font-bold text-pink-ink hover:bg-pink/40 ${ui.focus}`}
       >
         Try again
       </button>

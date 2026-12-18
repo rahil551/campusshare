@@ -4,6 +4,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { isCollegeEmail, signInWithEmail, SignInError, startGoogleLogin } from '../api/auth';
 import { COLLEGE_DOMAIN, COLLEGE_NAME } from '../constants';
 import Logo from '../components/Logo';
+import { AlertIcon, EyeIcon } from '../components/icons';
+import { ui } from '../ui';
 
 // Errors the BFF can send back in the URL after Google sign-in: /login?error=domain
 const REDIRECT_ERRORS: Record<string, string> = {
@@ -17,9 +19,6 @@ const SIGN_IN_ERRORS: Record<SignInError['reason'], string> = {
   credentials: 'Wrong email or password.',
   failed: 'Sign-in failed. Please try again.',
 };
-
-const input =
-  'w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-base shadow-sm outline-none transition-colors focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20 aria-[invalid=true]:border-red-600 aria-[invalid=true]:focus:ring-red-600/20';
 
 export default function Login() {
   const [params] = useSearchParams();
@@ -67,37 +66,25 @@ export default function Login() {
   const busy = emailSignIn.isPending;
 
   return (
-    <div className="grid min-h-screen bg-white text-gray-900 lg:grid-cols-2">
-      {/* Brand panel: large screens only */}
-      <aside className="relative hidden overflow-hidden bg-blue-800 lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] [background-size:24px_24px]"
-        />
-        <div aria-hidden="true" className="absolute -right-24 -bottom-24 h-96 w-96 rounded-full bg-blue-600/60 blur-3xl" />
-        <div className="relative flex items-center gap-3">
-          <Logo className="h-10 w-10" inverted />
-          <span className="text-xl font-semibold text-white">CampusShare</span>
-        </div>
-        <div className="relative">
-          <p className="max-w-md text-4xl leading-tight font-semibold text-white">Study smarter, together.</p>
-          <p className="mt-4 text-sm text-blue-100">{COLLEGE_NAME}</p>
-        </div>
-      </aside>
+    <div className="grid min-h-screen bg-paper lg:grid-cols-[1.05fr_1fr]">
+      <BrandPanel />
 
-      {/* Sign-in form */}
-      <main className="flex items-center justify-center px-6 py-12 sm:px-12">
-        <div className="w-full max-w-sm">
+      <main className="flex items-center justify-center px-5 py-12 sm:px-12">
+        <div className="w-full max-w-[400px]">
           <div className="flex items-center gap-2.5 lg:hidden">
             <Logo />
-            <span className="text-lg font-semibold">CampusShare</span>
+            <span className="text-lg font-extrabold tracking-tight">CampusShare</span>
           </div>
 
-          <h1 className="mt-8 text-3xl font-semibold tracking-tight lg:mt-0">Welcome back</h1>
-          <p className="mt-2 text-gray-600">Sign in with your college account.</p>
+          <h1 className="mt-10 text-[34px] leading-tight font-extrabold tracking-tight lg:mt-0">Welcome back</h1>
+          <p className="mt-2 text-muted">Sign in with your college account.</p>
 
           {(redirectError || failure) && (
-            <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <div
+              role="alert"
+              className="mt-6 flex items-start gap-3 rounded-[20px] border-[1.5px] border-pink-ink bg-pink px-4 py-3 text-sm font-medium text-pink-ink"
+            >
+              <AlertIcon className="mt-px h-5 w-5 shrink-0" />
               {failure || redirectError}
             </div>
           )}
@@ -112,7 +99,7 @@ export default function Login() {
           >
             <fieldset disabled={busy} className="space-y-5">
               <div className="space-y-1.5">
-                <label htmlFor="email" className="block text-sm font-medium">College email</label>
+                <label htmlFor="email" className={ui.label}>College email</label>
                 <input
                   id="email"
                   type="email"
@@ -124,13 +111,13 @@ export default function Login() {
                   onChange={(e) => setEmail(e.target.value)}
                   aria-invalid={!!emailError}
                   aria-describedby="email-error"
-                  className={input}
+                  className={ui.input}
                 />
-                {emailError && <p id="email-error" className="text-sm text-red-700">{emailError}</p>}
+                {emailError && <p id="email-error" className={ui.error}>{emailError}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="password" className="block text-sm font-medium">Password</label>
+                <label htmlFor="password" className={ui.label}>Password</label>
                 <div className="relative">
                   <input
                     id="password"
@@ -140,47 +127,114 @@ export default function Login() {
                     onChange={(e) => setPassword(e.target.value)}
                     aria-invalid={!!passwordError}
                     aria-describedby="password-error"
-                    className={`${input} pr-16`}
+                    className={`${ui.inputBase} min-h-11 rounded-2xl py-2.5 pr-24 pl-4 text-base`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
                     aria-pressed={showPassword}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute inset-y-0 right-0 flex min-w-14 items-center justify-center rounded-r-lg px-3 text-sm font-medium text-blue-700 hover:text-blue-900"
+                    className={`absolute top-1/2 right-1.5 flex min-h-9 -translate-y-1/2 items-center gap-1.5 rounded-full px-3 text-sm font-bold hover:bg-mist ${ui.focus}`}
                   >
+                    <EyeIcon className="h-4 w-4" />
                     {showPassword ? 'Hide' : 'Show'}
                   </button>
                 </div>
-                {passwordError && <p id="password-error" className="text-sm text-red-700">{passwordError}</p>}
+                {passwordError && <p id="password-error" className={ui.error}>{passwordError}</p>}
               </div>
 
-              <button
-                type="submit"
-                className="w-full rounded-lg bg-blue-700 px-4 py-3 font-medium text-white shadow-sm transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60"
-              >
+              <button type="submit" className={`${ui.primary} w-full`}>
                 {busy ? 'Signing in…' : 'Sign in'}
               </button>
             </fieldset>
           </form>
 
-          <div className="my-7 flex items-center gap-4 text-sm text-gray-500" aria-hidden="true">
-            <span className="h-px flex-1 bg-gray-200" />
+          <div className="my-7 flex items-center gap-4 text-sm font-medium text-muted" aria-hidden="true">
+            <span className="h-[1.5px] flex-1 bg-ink/15" />
             or
-            <span className="h-px flex-1 bg-gray-200" />
+            <span className="h-[1.5px] flex-1 bg-ink/15" />
           </div>
 
           <button
             type="button"
             onClick={() => startGoogleLogin(enterApp)}
             disabled={busy}
-            className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 bg-white px-4 py-3 font-medium shadow-sm transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60"
+            className={`${ui.outline} w-full`}
           >
             <GoogleMark />
             Continue with Google
           </button>
         </div>
       </main>
+    </div>
+  );
+}
+
+// Left half on large screens: a fanned stack of note cards in the brand colours.
+function BrandPanel() {
+  return (
+    <aside className="relative hidden overflow-hidden bg-ink p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <div className="flex items-center gap-3">
+        <Logo className="h-10 w-10" inverted />
+        <span className="text-xl font-extrabold tracking-tight">CampusShare</span>
+      </div>
+
+      <div aria-hidden="true" className="relative mx-auto h-[380px] w-full max-w-[420px]">
+        <DeckCard
+          className="top-10 left-0 -rotate-[9deg] bg-pink text-pink-ink"
+          pill="bg-pink-ink text-pink"
+          subject="Mathematics"
+          title="Linear algebra problem set"
+          meta="PDF · 1.7 MB"
+        />
+        <DeckCard
+          className="top-4 right-0 rotate-[7deg] bg-mint text-emerald-ink"
+          pill="bg-emerald-ink text-mint"
+          subject="DBMS"
+          title="Normalization notes, 1NF to BCNF"
+          meta="PDF · 2.4 MB"
+        />
+        <DeckCard
+          className="top-24 left-1/2 -translate-x-1/2 -rotate-1 bg-emerald text-emerald-ink"
+          pill="bg-emerald-ink text-[#d6f5e6]"
+          subject="Operating Systems"
+          title="OS scheduling cheat sheet"
+          meta="21 downloads this week"
+        />
+      </div>
+
+      <div>
+        <p className="max-w-md text-[44px] leading-[1.05] font-extrabold tracking-tight">
+          Study smarter,
+          <br />
+          <span className="text-emerald">together.</span>
+        </p>
+        <p className="mt-4 text-sm font-medium text-white/70">{COLLEGE_NAME}</p>
+      </div>
+    </aside>
+  );
+}
+
+function DeckCard({
+  className,
+  pill,
+  subject,
+  title,
+  meta,
+}: {
+  className: string;
+  pill: string;
+  subject: string;
+  title: string;
+  meta: string;
+}) {
+  return (
+    <div
+      className={`absolute flex h-[260px] w-[230px] flex-col rounded-[28px] border-[1.5px] border-ink p-5 shadow-[6px_6px_0_0_rgba(255,255,255,0.15)] ${className}`}
+    >
+      <span className={`self-start rounded-full px-3 py-1 text-xs font-bold ${pill}`}>{subject}</span>
+      <p className="mt-auto text-[22px] leading-[1.1] font-extrabold">{title}</p>
+      <p className="mt-3 text-[13px] font-bold opacity-80">{meta}</p>
     </div>
   );
 }

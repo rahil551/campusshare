@@ -1,1 +1,41 @@
 @import "tailwindcss";
+
+/* CampusShare design tokens (same as the Achievements spec). Use them as
+   bg-ink, text-muted, border-ink, bg-emerald, text-emerald-ink, bg-mint, bg-pink... */
+@theme {
+  --font-sans: "Schibsted Grotesk", system-ui, sans-serif;
+
+  --color-ink: #0a0a0a;
+  --color-paper: #ffffff;
+  --color-mist: #f2f2f0;
+  --color-emerald: #00a86b;
+  --color-emerald-ink: #04140d;
+  --color-mint: #c8f2de;
+  --color-pink: #ffd6e0;
+  --color-pink-ink: #5c1027;
+  --color-muted: #555555;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  ::selection {
+    background-color: var(--color-mint);
+    color: var(--color-emerald-ink);
+  }
+
+  /* Radios and checkboxes in brand colours */
+  input[type='radio'],
+  input[type='checkbox'] {
+    accent-color: var(--color-ink);
+  }
+}
