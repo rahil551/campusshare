@@ -83,3 +83,27 @@ export function uploadFile(
     }, 200);
   });
 }
+
+// Later: PATCH /api/files/:id
+export async function setVisibility(id: string, visibility: FileItem['visibility']): Promise<FileItem> {
+  await delay(300);
+  const file = mockFiles.find((f) => f.id === id && f.ownerId === ME_ID);
+  if (!file) throw new Error('Not found');
+  file.visibility = visibility;
+  return { ...file };
+}
+
+// Later: DELETE /api/files/:id
+export async function deleteFile(id: string): Promise<void> {
+  await delay(300);
+  const index = mockFiles.findIndex((f) => f.id === id && f.ownerId === ME_ID);
+  if (index === -1) throw new Error('Not found');
+  mockFiles.splice(index, 1);
+}
+
+// Later: GET /api/files/:id/download -> a short-lived URL to open.
+// Mock: there is no real file yet, so it returns null.
+export async function getDownloadUrl(_id: string): Promise<string | null> {
+  await delay(200);
+  return null;
+}
