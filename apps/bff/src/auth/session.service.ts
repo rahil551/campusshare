@@ -24,17 +24,22 @@ export class SessionService {
     await this.valkey.del(this.key(id));
     return session;
   }
+    async userId(id: string): Promise<string> {
+    const { sub } = decodeJwt(await this.getAccessToken(id));
+    if (typeof sub !== 'string') throw new UnauthorizedException();
+    return sub;
+  }
 
-  async getAccessToken(id: string): Promise<string> {
+  /** Returns a valid access token. force = refresh even if the token looks fresh. */
+  async getAccessToken(id: string, force = false): Promise<string> {
     const session = await this.load(id);
     if (!session) throw new UnauthorizedException();
-    if (!this.expiresSoon(session.accessToken)) return session.accessToken;
+    if (!force && !this.expiresSoon(session.accessToken)) return session.accessToken;
 
-    // Only one request may refresh at a time: refresh tokens are single-use,
-    // and two parallel refreshes would look like theft and end every session.
+    // Only one request may refresh at a time: refresh tokens are single-use.
     const lockKey = `lock:${this.key(id)}`;
     const gotLock = await this.valkey.set(lockKey, '1', 'PX', 5000, 'NX');
-    if (!gotLock) return this.waitForRefresh(id);
+    if (!gotLock) return this.waitForRefresh(id, session.accessToken);
 
     try {
       const pair = await this.auth.refresh(session.refreshToken);
@@ -48,12 +53,12 @@ export class SessionService {
     }
   }
 
-  private async waitForRefresh(id: string): Promise<string> {
+  private async waitForRefresh(id: string, oldToken: string): Promise<string> {
     for (let i = 0; i < 20; i++) {
       await new Promise((r) => setTimeout(r, 200));
       const s = await this.load(id);
       if (!s) break;
-      if (!this.expiresSoon(s.accessToken)) return s.accessToken;
+      if (s.accessToken !== oldToken && !this.expiresSoon(s.accessToken)) return s.accessToken;
     }
     throw new UnauthorizedException();
   }
