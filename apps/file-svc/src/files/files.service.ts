@@ -54,10 +54,16 @@ export class FilesService {
     const file = await this.prisma.file.create({
       data: { ...input, ownerId: user.userId, collegeId: user.collegeId, objectKey },
     });
+    // Signing size and type means S3 rejects an upload that doesn't match what was declared.
     const uploadUrl = await getSignedUrl(
       this.storage.client,
-      new PutObjectCommand({ Bucket: this.storage.bucket, Key: objectKey, ContentType: input.mimeType }),
-      { expiresIn: UPLOAD_URL_TTL_SECONDS },
+      new PutObjectCommand({
+        Bucket: this.storage.bucket,
+        Key: objectKey,
+        ContentType: input.mimeType,
+        ContentLength: input.sizeBytes,
+      }),
+      { expiresIn: UPLOAD_URL_TTL_SECONDS, signableHeaders: new Set(['content-type', 'content-length']) },
     );
     return { id: file.id, uploadUrl };
   }
@@ -107,15 +113,18 @@ export class FilesService {
   async download(user: AuthUser, id: string) {
     const file = await this.prisma.file.findFirst({
       where: { id, ...this.visibleTo(user) },
-      select: { objectKey: true, originalName: true },
+      select: { objectKey: true, originalName: true, ownerId: true },
     });
     if (!file) throw new NotFoundException();
 
-    await this.prisma.download.upsert({
-      where: { fileId_userId: { fileId: id, userId: user.userId } },
-      create: { fileId: id, userId: user.userId },
-      update: { downloadedAt: new Date() },
-    });
+    // Owners downloading their own file don't count toward Exam Crunch.
+    if (file.ownerId !== user.userId) {
+      await this.prisma.download.upsert({
+        where: { fileId_userId: { fileId: id, userId: user.userId } },
+        create: { fileId: id, userId: user.userId },
+        update: { downloadedAt: new Date() },
+      });
+    }
 
     const url = await getSignedUrl(
       this.storage.client,
