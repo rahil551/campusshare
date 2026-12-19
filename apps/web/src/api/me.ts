@@ -3,7 +3,7 @@ import type { College, Profile, Programme } from '../types';
 import { UnauthorizedError } from './errors';
 import { api } from './http';
 import { LIVE } from './mode';
-import { currentCollege, mockProfile, mockSession } from './mock';
+import { currentCollege, mockSession, mockUser } from './mock';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -62,7 +62,7 @@ function mockSignedIn(): Profile {
   const email = mockSession.email;
   const college = currentCollege();
   if (!email || !college) throw new UnauthorizedError();
-  return { ...mockProfile, email, college };
+  return { ...mockUser(), email, college };
 }
 
 // GET /api/me: 200 with the user, 401 when signed out.
@@ -81,7 +81,7 @@ export async function updateMe(changes: ProfileUpdate): Promise<Profile> {
   }
   await delay(300);
   mockSignedIn();
-  Object.assign(mockProfile, changes);
+  Object.assign(mockUser(), changes);
   return mockSignedIn();
 }
 

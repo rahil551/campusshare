@@ -31,6 +31,18 @@ export const mockProfile: Omit<Profile, 'email' | 'college'> & { email: string }
   semester: 3,
 };
 
+// The sample teacher, for trying teacher-only things (announcements, moderation).
+// Sign in as "teacher@" + a demo college's domain, e.g. teacher@example.edu.
+export const mockTeacher: typeof mockProfile = {
+  id: 't1',
+  email: 'teacher@nitm.ac.in',
+  role: 'FACULTY',
+  displayName: 'Dr. Kavita Rao',
+  department: 'Computer Science and Engineering',
+  programme: null,
+  semester: null,
+};
+
 // Who is signed in, kept in sessionStorage so a page refresh keeps you signed in.
 // Closing the tab signs you out.
 const SESSION_KEY = 'campusshare.mockSession';
@@ -46,6 +58,13 @@ export const mockSession = {
     sessionStorage.removeItem(SESSION_KEY);
   },
 };
+
+// The sample person behind the session: the teacher for "teacher@...", else the student.
+// (Live mode has no mock session, so it is always the student there.)
+export function mockUser(): typeof mockProfile {
+  const local = mockSession.email?.split('@')[0];
+  return local === 'teacher' ? mockTeacher : mockProfile;
+}
 
 // The signed-in student's college, or null when nobody is signed in.
 export function currentCollege(): College | null {
