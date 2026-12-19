@@ -85,3 +85,51 @@ export type NewAchievement = {
   detail?: string;
   achievedOn: string;
 };
+
+// ---- Discussions ----
+export type Role = Profile['role'];
+
+// DISCUSSION: anyone, about one course (it has a course code).
+// ANNOUNCEMENT: anyone, for everyone, pinned at the top of the board.
+export type ThreadKind = 'DISCUSSION' | 'ANNOUNCEMENT';
+
+export type PostAuthor = {
+  name: string;
+  role: Role;
+  isYou: boolean;
+};
+
+export type ThreadSummary = {
+  id: string;
+  kind: ThreadKind;
+  courseCode: string | null; // discussions only
+  title: string;
+  excerpt: string;
+  author: PostAuthor;
+  createdAt: string;
+  lastActivityAt: string;
+  replyCount: number;
+};
+
+export type Reply = {
+  id: string;
+  body: string;
+  author: PostAuthor;
+  createdAt: string;
+  editedAt: string | null; // set when the author changed it
+  canEdit: boolean; // the author only: nobody else may change your words
+  canDelete: boolean; // the author, or a teacher (moderation)
+};
+
+export type Thread = ThreadSummary & {
+  body: string;
+  replies: Reply[]; // oldest first
+  canDelete: boolean; // the author, or a teacher (moderation); decided by the server
+};
+
+export type NewThread = {
+  kind: ThreadKind;
+  courseCode?: string; // required for discussions, ignored for announcements
+  title: string;
+  body: string;
+};

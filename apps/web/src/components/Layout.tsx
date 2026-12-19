@@ -13,6 +13,7 @@ const links = [
   { to: '/', label: 'Library', end: true },
   { to: '/crunch', label: 'Exam Crunch' },
   { to: '/revise', label: 'Revise' },
+  { to: '/discuss', label: 'Discussions' },
   { to: '/mine', label: 'My files' },
   { to: '/achievements', label: 'Achievements' },
 ];
