@@ -1,0 +1,14 @@
+import { Module } from '@nestjs/common';
+import { AuthClient } from './auth.client.js';
+import { AuthController } from './auth.controller.js';
+import { GoogleOidcService } from './google-oidc.service.js';
+import { MeController } from './me.controller.js';
+import { SessionService } from './session.service.js';
+
+
+@Module({
+  controllers: [AuthController, MeController],
+  providers: [AuthClient, GoogleOidcService, SessionService],
+  exports: [SessionService, AuthClient],
+})
+export class AuthModule {}

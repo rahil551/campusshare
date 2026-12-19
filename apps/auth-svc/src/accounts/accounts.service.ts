@@ -19,12 +19,21 @@ export class AccountsService {
       throw new ForbiddenException('This email is not from an allowed college.');
     }
 
-    return this.prisma.account.upsert({
+    const existing = await this.prisma.account.findFirst({
       where: {
-        provider_providerSub: { provider: input.provider, providerSub: input.providerSub },
+        OR: [{ provider: input.provider, providerSub: input.providerSub }, { email }],
       },
-      update: { email, lastLoginAt: new Date() },
-      create: {
+    });
+
+    if (existing) {
+      return this.prisma.account.update({
+        where: { id: existing.id },
+        data: { lastLoginAt: new Date() },
+      });
+    }
+
+    return this.prisma.account.create({
+      data: {
         email,
         provider: input.provider,
         providerSub: input.providerSub,
