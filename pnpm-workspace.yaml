@@ -2,5 +2,6 @@ packages:
   - "apps/*"
   - "packages/*"
 allowBuilds:
+  "@confluentinc/kafka-javascript": true
   "@prisma/engines": true
   prisma: true
