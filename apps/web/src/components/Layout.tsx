@@ -37,11 +37,11 @@ export default function Layout() {
             <>
               <nav
                 aria-label="Main"
-                className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 pb-0.5 md:order-none md:mx-0 md:w-auto md:px-0"
+                className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 pb-0.5 xl:order-none xl:mx-0 xl:w-auto xl:px-0"
               >
-                <ul className="flex min-w-full gap-1 rounded-full bg-mist p-1 md:min-w-0">
+                <ul className="flex min-w-full gap-1 rounded-full bg-mist p-1 xl:min-w-0">
                   {links.map((l) => (
-                    <li key={l.to} className="flex-1 md:flex-none">
+                    <li key={l.to} className="flex-1 xl:flex-none">
                       <NavLink
                         to={l.to}
                         end={l.end}
