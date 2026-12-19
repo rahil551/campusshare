@@ -16,6 +16,7 @@ type Show = NonNullable<ThreadFilters['show']>;
 const SHOWS: { value: Show; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'discussions', label: 'Discussions' },
+  { value: 'sessions', label: 'Study sessions' },
   { value: 'announcements', label: 'Announcements' },
 ];
 
@@ -63,14 +64,14 @@ export default function DiscussionsPage() {
             className={`${ui.inputBase} min-h-13 rounded-full py-3 pr-5 pl-12 text-[17px]`}
           />
         </div>
-        <div role="group" aria-label="Show" className="grid grid-cols-3 gap-1 rounded-full bg-mist p-1">
+        <div role="group" aria-label="Show" className="flex gap-1 overflow-x-auto rounded-full bg-mist p-1">
           {SHOWS.map((s) => (
             <button
               key={s.value}
               type="button"
               aria-pressed={show === s.value}
               onClick={() => setShow(s.value)}
-              className={`min-h-11 rounded-full px-2 text-[13px] font-bold transition-colors sm:text-sm ${ui.focus} ${
+              className={`min-h-11 flex-1 shrink-0 rounded-full px-3.5 text-[13px] font-bold whitespace-nowrap transition-colors sm:text-sm ${ui.focus} ${
                 show === s.value ? 'bg-ink text-white' : 'text-ink hover:bg-white'
               }`}
             >
@@ -113,7 +114,13 @@ export default function DiscussionsPage() {
                 </button>
               }
             >
-              {search ? 'Try another word.' : show === 'announcements' ? 'No announcements yet.' : 'No discussions yet.'}
+              {search
+                ? 'Try another word.'
+                : show === 'announcements'
+                  ? 'No announcements yet.'
+                  : show === 'sessions'
+                    ? 'No study sessions yet.'
+                    : 'No discussions yet.'}
             </EmptyState>
           ) : (
             <EmptyState

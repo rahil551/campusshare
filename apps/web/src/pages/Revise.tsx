@@ -49,7 +49,9 @@ export default function Revise() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="text-2xl leading-tight font-extrabold tracking-tight tabular-nums">
                 {doneCount === items.length
-                  ? `All ${items.length} ${items.length === 1 ? 'file' : 'files'} revised`
+                  ? items.length === 1
+                    ? '1 file revised'
+                    : `All ${items.length} files revised`
                   : `${doneCount} of ${items.length} ${items.length === 1 ? 'file' : 'files'} revised`}
               </p>
               {doneCount > 0 && (

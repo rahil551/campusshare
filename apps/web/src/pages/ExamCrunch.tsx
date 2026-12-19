@@ -74,7 +74,7 @@ export default function ExamCrunch() {
                   Show every course
                 </button>
               ) : (
-                <Link to="/" className={ui.primary}>Browse the Library</Link>
+                <Link to="/library" className={ui.primary}>Browse the Library</Link>
               )
             }
           >

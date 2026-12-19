@@ -4,10 +4,16 @@ import { useRevise } from '../revise';
 import { useToast } from '../toast';
 import { ui } from '../ui';
 import type { FileItem } from '../types';
-import { BookmarkIcon } from './icons';
+import { BookmarkIcon, CheckIcon, PlusIcon } from './icons';
 
-// "Add to Revise" / "In Revise" toggle for one file.
-export default function ReviseButton({ file }: { file: Pick<FileItem, 'id' | 'title' | 'subject' | 'courseCode'> }) {
+// "Add to Revise" / "In Revise" toggle for one file. `small` is the compact version on Library cards.
+export default function ReviseButton({
+  file,
+  small = false,
+}: {
+  file: Pick<FileItem, 'id' | 'title' | 'subject' | 'courseCode'>;
+  small?: boolean;
+}) {
   const me = useQuery({ queryKey: ['me'], queryFn: getMe });
   const revise = useRevise(me.data?.email);
   const toast = useToast();
@@ -27,12 +33,17 @@ export default function ReviseButton({ file }: { file: Pick<FileItem, 'id' | 'ti
           toast(`Added “${file.title}” to Revise.`);
         }
       }}
-      className={`${ui.button} border-[1.5px] border-ink ${
-        saved ? 'bg-mint text-emerald-ink hover:bg-[#b5ecd1]' : 'bg-white text-ink hover:bg-mist'
+      aria-label={small ? (saved ? `In Revise: ${file.title}` : `Add ${file.title} to Revise`) : undefined}
+      className={`${small ? ui.buttonSmall : ui.button} border-[1.5px] ${
+        saved ? 'border-emerald-ink bg-mint text-emerald-ink hover:bg-[#b5ecd1]' : 'border-ink bg-white text-ink hover:bg-mist'
       }`}
     >
-      <BookmarkIcon filled={saved} className="h-5 w-5" />
-      {saved ? 'In Revise' : 'Add to Revise'}
+      {small ? (
+        saved ? <CheckIcon className="h-4 w-4" /> : <PlusIcon className="h-4 w-4" />
+      ) : (
+        <BookmarkIcon filled={saved} className="h-5 w-5" />
+      )}
+      {saved ? 'In Revise' : small ? 'Revise' : 'Add to Revise'}
     </button>
   );
 }

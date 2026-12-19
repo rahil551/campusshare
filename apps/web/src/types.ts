@@ -16,6 +16,9 @@ export type Access = {
   audience: Audience;
 };
 
+// What kind of file it is, chosen on Upload. END_SEM and MID_SEM are past papers.
+export type DocType = 'END_SEM' | 'MID_SEM' | 'NOTES' | 'OTHER';
+
 export type FileItem = {
   id: string;
   ownerId: string;
@@ -30,10 +33,12 @@ export type FileItem = {
   visibility: Visibility;
   audience: Audience;
   status: 'PENDING' | 'READY';
+  docType: DocType;
   createdAt: string;
 };
 
-// A file in Exam Crunch: how many students downloaded it in the last 7 days.
+// A file with how many students downloaded it in the last 7 days
+// (Exam Crunch, the Library cards and the file page).
 export type CrunchItem = FileItem & { downloads: number };
 
 // A college on CampusShare. Each college is its own private space: students
@@ -90,8 +95,17 @@ export type NewAchievement = {
 export type Role = Profile['role'];
 
 // DISCUSSION: anyone, about one course (it has a course code).
+// SESSION: a study session for one course, with a time and place that people can join.
 // ANNOUNCEMENT: anyone, for everyone, pinned at the top of the board.
-export type ThreadKind = 'DISCUSSION' | 'ANNOUNCEMENT';
+export type ThreadKind = 'DISCUSSION' | 'SESSION' | 'ANNOUNCEMENT';
+
+// The extra details of a study session.
+export type SessionInfo = {
+  startsAt: string; // ISO
+  place: string;
+  going: number; // how many people joined, you included
+  goingMine: boolean;
+};
 
 export type PostAuthor = {
   name: string;
@@ -102,9 +116,10 @@ export type PostAuthor = {
 export type ThreadSummary = {
   id: string;
   kind: ThreadKind;
-  courseCode: string | null; // discussions only
+  courseCode: string | null; // discussions and sessions
   title: string;
   excerpt: string;
+  session: SessionInfo | null; // study sessions only
   author: PostAuthor;
   createdAt: string;
   lastActivityAt: string;
@@ -125,11 +140,14 @@ export type Thread = ThreadSummary & {
   body: string;
   replies: Reply[]; // oldest first
   canDelete: boolean; // the author, or a teacher (moderation); decided by the server
+  canJoin: boolean; // a study session that hasn't started yet
 };
 
 export type NewThread = {
   kind: ThreadKind;
-  courseCode?: string; // required for discussions, ignored for announcements
+  courseCode?: string; // required for discussions and sessions, ignored for announcements
   title: string;
   body: string;
+  startsAt?: string; // sessions only: ISO, in the future
+  place?: string; // sessions only
 };

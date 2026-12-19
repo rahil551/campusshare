@@ -9,14 +9,14 @@ import { SUBJECTS, YEARS } from '../constants';
 import { useCollegeName } from '../college';
 import { formatSize } from '../format';
 import { describeAccess, EVERYONE } from '../audience';
-import { fileKind, subjectTone } from '../styles';
+import { DOC_TYPES, fileKind, subjectTone } from '../styles';
 import AudiencePicker from '../components/AudiencePicker';
-import FileCard from '../components/FileCard';
+import LibraryCard from '../components/LibraryCard';
 import PageHeader from '../components/PageHeader';
 import Select from '../components/Select';
 import { AlertIcon, CheckIcon, UploadIcon, XIcon } from '../components/icons';
 import { ui } from '../ui';
-import type { Access } from '../types';
+import type { Access, DocType } from '../types';
 
 const PRIVATE: Access = { visibility: 'PRIVATE', audience: EVERYONE };
 
@@ -32,7 +32,7 @@ function hasAllowedType(file: File): boolean {
 }
 const COURSE_CODE = /^[A-Z]{2,4}\d{3}$/;
 
-type Field = 'file' | 'title' | 'subject' | 'courseCode' | 'year';
+type Field = 'file' | 'docType' | 'title' | 'subject' | 'courseCode' | 'year';
 type Errors = Partial<Record<Field, string>>;
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -57,6 +57,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 export default function Upload() {
   const [file, setFile] = useState<File | null>(null);
+  const [docType, setDocType] = useState<DocType | ''>('');
   const [title, setTitle] = useState('');
   const [subject, setSubject] = useState('');
   const [courseCode, setCourseCode] = useState('');
@@ -84,6 +85,7 @@ export default function Upload() {
     else if (!hasAllowedType(file)) e.file = 'Use a PDF, Word (.docx), PowerPoint (.pptx), PNG or JPG file.';
     else if (file.size === 0) e.file = 'This file is empty.';
     else if (file.size > MAX_BYTES) e.file = `This file is ${formatSize(file.size)}. The limit is 50 MB.`;
+    if (!docType) e.docType = 'Pick what kind of file it is.';
     if (title.trim().length < 3) e.title = 'Give it a title of at least 3 characters.';
     if (!subject) e.subject = 'Pick a subject.';
     if (!COURSE_CODE.test(courseCode.trim().toUpperCase())) e.courseCode = 'Use a course code like CS301.';
@@ -94,9 +96,10 @@ export default function Upload() {
   function submit() {
     const found = validate();
     setErrors(found);
-    if (Object.keys(found).length > 0 || !file) return;
+    if (Object.keys(found).length > 0 || !file || !docType) return;
     upload.mutate({
       input: {
+        docType,
         title: title.trim(),
         subject,
         courseCode: courseCode.trim().toUpperCase(),
@@ -129,6 +132,7 @@ export default function Upload() {
     upload.reset();
     setFile(null);
     setFileInputKey((k) => k + 1);
+    setDocType('');
     setTitle('');
     setSubject('');
     setCourseCode('');
@@ -149,7 +153,7 @@ export default function Upload() {
           Visible to: <span className="font-bold text-ink">{describeAccess(upload.data, collegeName)}</span>
         </p>
         <div className="mx-auto mt-8 max-w-sm text-left">
-          <FileCard file={upload.data} />
+          <LibraryCard file={{ ...upload.data, downloads: 0 }} />
         </div>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link to={`/files/${upload.data.id}`} className={ui.primary}>Open it</Link>
@@ -171,6 +175,7 @@ export default function Upload() {
     sizeBytes: file?.size ?? 0,
     createdAt: openedAt.toISOString(),
     originalName: file?.name ?? 'file',
+    downloads: 0,
     ...access,
   };
 
@@ -256,6 +261,38 @@ export default function Upload() {
 
           <Section id="upload-details" title="Describe it">
             <div className="space-y-5">
+              <fieldset className="space-y-2" aria-describedby="docType-error">
+                <legend className={`${ui.label} mb-2`}>Type</legend>
+                <div className="flex flex-wrap gap-2">
+                  {DOC_TYPES.map((d) => (
+                    <label
+                      key={d.value}
+                      className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] px-4 text-[15px] font-bold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink ${
+                        docType === d.value
+                          ? 'border-ink bg-ink text-white'
+                          : errors.docType
+                            ? 'border-pink-ink bg-pink/30 hover:bg-pink/50'
+                            : 'border-ink bg-white hover:bg-mist'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="docType"
+                        value={d.value}
+                        checked={docType === d.value}
+                        onChange={() => {
+                          setDocType(d.value);
+                          setErrors((x) => ({ ...x, docType: undefined }));
+                        }}
+                        className="sr-only"
+                      />
+                      {d.label}
+                    </label>
+                  ))}
+                </div>
+                <FieldError id="docType-error" message={errors.docType} />
+              </fieldset>
+
               <div className="space-y-1.5">
                 <div className="flex items-baseline justify-between gap-3">
                   <label htmlFor="title" className={ui.label}>Title</label>
@@ -333,7 +370,7 @@ export default function Upload() {
         <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
           <p className="text-sm font-bold">Preview</p>
           <div aria-hidden="true">
-            <FileCard file={preview} preview />
+            <LibraryCard file={preview} preview />
           </div>
           <p className="text-sm text-muted">This is how it will look to the people who can see it.</p>
 

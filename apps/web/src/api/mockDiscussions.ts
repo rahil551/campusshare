@@ -7,13 +7,17 @@ export type MockThread = {
   id: string;
   collegeId: string;
   kind: ThreadKind;
-  courseCode: string | null; // discussions only
+  courseCode: string | null; // discussions and sessions
   title: string;
   body: string;
   authorId: string;
   authorName: string;
   authorRole: Role;
   createdAt: string;
+  // Study sessions only (null otherwise).
+  startsAt: string | null;
+  place: string | null;
+  goingOthers: number; // sample count of other people who joined
 };
 
 export type MockReply = {
@@ -49,12 +53,29 @@ const P = {
 
 type Person = (typeof P)[keyof typeof P];
 
+const NOT_A_SESSION = { startsAt: null, place: null, goingOthers: 0 };
+
 const announcement = (id: string, collegeId: string, who: Person, minutesAgo: number, title: string, body: string): MockThread => ({
-  id, collegeId, kind: 'ANNOUNCEMENT', courseCode: null, title, body, ...who, createdAt: ago(minutesAgo),
+  id, collegeId, kind: 'ANNOUNCEMENT', courseCode: null, title, body, ...who, createdAt: ago(minutesAgo), ...NOT_A_SESSION,
 });
 
 const discussion = (id: string, collegeId: string, courseCode: string, who: Person, minutesAgo: number, title: string, body: string): MockThread => ({
-  id, collegeId, kind: 'DISCUSSION', courseCode, title, body, ...who, createdAt: ago(minutesAgo),
+  id, collegeId, kind: 'DISCUSSION', courseCode, title, body, ...who, createdAt: ago(minutesAgo), ...NOT_A_SESSION,
+});
+
+// A session `daysAhead` days from today at hour:minute local time.
+function at(daysAhead: number, hour: number, minute = 0): string {
+  const d = new Date(LOADED);
+  d.setDate(d.getDate() + daysAhead);
+  d.setHours(hour, minute, 0, 0);
+  return d.toISOString();
+}
+
+const session = (
+  id: string, collegeId: string, courseCode: string, who: Person, minutesAgo: number,
+  title: string, body: string, startsAt: string, place: string, goingOthers: number,
+): MockThread => ({
+  id, collegeId, kind: 'SESSION', courseCode, title, body, ...who, createdAt: ago(minutesAgo), startsAt, place, goingOthers,
 });
 
 function reply(id: string, threadId: string, who: Person, minutesAgo: number, body: string): MockReply {
@@ -93,6 +114,15 @@ export const mockThreads: MockThread[] = [
     'Why is quicksort O(n²) in the worst case?',
     'Average case is n log n. What input makes it so slow?'),
 
+  session('s1', C, 'CS301', P.karan, 5 * H,
+    'DBMS past papers group',
+    "We'll go through the 2023 and 2024 end-sem papers question by question. Bring your attempts.",
+    at(1, 10), 'Library room 2', 8),
+  session('s2', C, 'CS302', P.meena, 26 * H,
+    'OS scheduling problems walkthrough',
+    'Gantt charts for FCFS, SJF and Round Robin, then the past-paper numericals.',
+    at(3, 16), 'Seminar hall B', 4),
+
   announcement('x1', X, P.moore, 1 * D,
     'Essay topics are now on the course page',
     'Pick one of the five topics and tell your tutor by Friday.'),
@@ -130,3 +160,7 @@ export const mockReplies: MockReply[] = [
     'When the pivot is always the smallest or largest element, for example picking the first element of an already sorted array. Each split then removes just one element, so you get n + (n − 1) + … = O(n²). Random pivots make this very unlikely.'),
   reply('x-r1', 'x2', P.moore, 5 * H, 'Economists use two tests: non-rival and non-excludable. Who pays for it is a separate question.'),
 ];
+
+// "threadId|userId" for each person who joined a study session. A Set, so joining twice
+// changes nothing: the same rule a composite key would give the backend.
+export const mockGoing = new Set<string>();

@@ -178,6 +178,23 @@ Each step is one commit, so `git log` shows the same story.
     - Tested against a stand-in BFF that follows the guide: all seven checks on the guide's test list pass
       (signed-out redirect, Google sign-in lands on `/`, refresh keeps you in, Gmail gets `error=college`,
       logout and back button, no token in storage and `cs_sid` unreadable by scripts, no requests to 3000/3001).
+20. **Home, new Library and file page** (from the team's design of 20 Dec 2026):
+    - Menu: Home, Library, Exam Crunch, Revise, Discussions, Tools, My files. Home is `/`, the Library
+      moved to `/library`, and Tools (`/tools`) holds Achievements.
+    - **Home** (`src/pages/Home.tsx`): a countdown to your next exam, revision progress with a streak,
+      the top 3 of Exam Crunch, the latest announcement and the next study session.
+      Exam dates are added by each student (`src/exams.ts`) and the streak counts the days you ticked
+      something in Revise (`src/revise.ts`); both are saved in the browser like the Revise list.
+    - **Library**: cards with downloads this week and Download / Revise buttons, subject chips with
+      counts, a year filter, sorting (most downloaded or newest), "Past papers only" and a note with
+      the past papers added this week.
+    - **Upload** asks for a type: End-sem paper, Mid-sem paper, Notes or Other (`docType`).
+    - **File page**: two columns, with a More menu (copy link), "Revise with AI", an owner-only
+      settings box and a note on storage (private S3, download links expire after 5 minutes, as in
+      file-svc). **Revise with AI shows built-in sample text** for the file's subject, labelled as a
+      sample, until real AI is connected (`src/api/ai.ts`).
+    - **Study sessions** in Discussions: a third post type with a date, time and place that people join.
+    - The design's emoji are drawn with the app's line icons, and college names come from the profile.
 
 ## Connecting the real backend
 
@@ -197,7 +214,10 @@ and no real sign-in. What exists on `dev` and what's missing:
 | Google sign-in, any college on CampusShare | `GET /auth/login?provider=google`, back to `/login?error=college` when the account's college isn't on CampusShare | Missing |
 | Sign out | `POST /auth/logout` | auth-svc has it, but it takes the refresh token in the body; the BFF should read it from the cookie. |
 | Who am I | `GET /api/me` (including `college: { id, name, shortName, domain }`), `PATCH /api/me` (name, department, programme, semester) | Missing (no user service yet) |
-| Library | `GET /api/files/public?q=&subject=&year=` | file-svc `GET /files/public`, but no `q` text search |
+| Library | `GET /api/files/public?q=&subject=&year=&pastPapersOnly=&sort=downloads\|newest`, each file with `downloads` (last 7 days); `GET /api/files/public/stats` for past papers added this week | file-svc `GET /files/public`, but no `q` text search, no type filter, no sort and no download counts per file |
+| File type | `docType` (`END_SEM`, `MID_SEM`, `NOTES`, `OTHER`) on upload and on every file | Missing |
+| Revise with AI | `POST /api/files/:id/revise` -> `{ summary, keyPoints, questions }` | Missing (the app shows sample text) |
+| Study sessions | `startsAt`, `place` on a discussion post; `PUT`/`DELETE /api/discussions/:id/going` | Missing (no discussions service yet) |
 | My files | `GET /api/files/mine` | Yes |
 | File page | `GET /api/files/:id` | Yes, but the response has no `ownerId` or owner name, which the page needs to show "Uploaded by" and the owner buttons |
 | Upload | `POST /api/files` then `PUT` to `uploadUrl` then `POST /api/files/:id/complete` | Yes. It also needs a `university` field. |

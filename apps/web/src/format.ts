@@ -23,3 +23,20 @@ export function timeAgo(iso: string, now = Date.now()): string {
   if (days < 7) return `${days} d ago`;
   return formatDate(iso);
 }
+
+// When a study session happens: "Today · 10 AM", "Tomorrow · 4:30 PM", "Mon 22 Dec · 10 AM".
+export function formatWhen(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const time = d
+    .toLocaleTimeString('en-IN', { hour: 'numeric', minute: d.getMinutes() ? '2-digit' : undefined, hour12: true })
+    .toUpperCase();
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOf(d) - startOf(now)) / 86_400_000);
+  const day =
+    days === 0
+      ? 'Today'
+      : days === 1
+        ? 'Tomorrow'
+        : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  return `${day} · ${time}`;
+}
