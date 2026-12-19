@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { EventsService } from '../events/events.service.js';
 import type { AuthUser } from '../auth/jwt.guard.js';
 import {
   EXTENSIONS,
@@ -47,6 +48,7 @@ export class FilesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly events: EventsService,
   ) {}
 
   async create(user: AuthUser, input: CreateFileInput) {
@@ -83,7 +85,17 @@ export class FilesService {
       throw new BadRequestException('Uploaded file does not match the declared size or type');
     }
 
-    return this.prisma.file.update({ where: { id }, data: { status: 'READY' }, select: FILE_FIELDS });
+    const ready = await this.prisma.file.update({ where: { id }, data: { status: 'READY' }, select: FILE_FIELDS });
+    this.events.publish('file.uploaded', id, {
+      ownerId: file.ownerId,
+      collegeId: file.collegeId,
+      title: ready.title,
+      subject: ready.subject,
+      courseCode: ready.courseCode,
+      type: ready.type,
+      visibility: ready.visibility,
+    });
+    return ready;
   }
 
   listMine(user: AuthUser) {
@@ -163,18 +175,32 @@ export class FilesService {
   }
 
   async update(user: AuthUser, id: string, input: UpdateFileInput) {
-    await this.findOwned(user, id);
-    return this.prisma.file.update({ where: { id }, data: input, select: FILE_FIELDS });
+    const before = await this.findOwned(user, id);
+    const file = await this.prisma.file.update({ where: { id }, data: input, select: FILE_FIELDS });
+    if (file.status === 'READY' && file.visibility !== before.visibility) {
+      this.events.publish('file.visibility_changed', id, {
+        ownerId: user.userId,
+        collegeId: user.collegeId,
+        visibility: file.visibility,
+      });
+    }
+    return file;
   }
 
   async remove(user: AuthUser, id: string) {
     const file = await this.findOwned(user, id);
     await this.prisma.file.delete({ where: { id } });
+    if (file.status === 'READY') {
+      this.events.publish('file.deleted', id, { ownerId: user.userId, collegeId: user.collegeId });
+    }
     await this.storage.client.send(new DeleteObjectCommand({ Bucket: this.storage.bucket, Key: file.objectKey }));
   }
 
   private async findOwned(user: AuthUser, id: string) {
-    const file = await this.prisma.file.findFirst({ where: { id, ownerId: user.userId }, select: { objectKey: true } });
+    const file = await this.prisma.file.findFirst({
+      where: { id, ownerId: user.userId },
+      select: { objectKey: true, visibility: true, status: true },
+    });
     if (!file) throw new NotFoundException();
     return file;
   }
