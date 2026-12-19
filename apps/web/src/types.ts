@@ -56,3 +56,32 @@ export type Profile = {
   programme: Programme | null;
   semester: number | null;
 };
+
+// ---- Achievements (spec of 19 December 2026) ----
+export type AchievementCategory = 'HACKATHON' | 'RESEARCH' | 'SPORTS' | 'INTERNSHIP' | 'PROJECT' | 'CULTURAL';
+
+// API values. Shown as Love, Fire, Inspiring and Congrats.
+export type ReactionKind = 'LOVE' | 'FIRE' | 'STAR' | 'CHEER';
+
+// Same shape as the User service's AchievementDto.
+export type Achievement = {
+  id: string;
+  category: AchievementCategory;
+  title: string;
+  detail: string | null;
+  achievedOn: string; // 'YYYY-MM-DD'
+  createdAt: string; // ISO
+  author: { id: string; name: string; branch: string | null };
+  hasProof: boolean;
+  counts: Record<ReactionKind, number>;
+  mine: Record<ReactionKind, boolean>;
+};
+
+export type AchievementPage = { items: Achievement[]; nextCursor: string | null };
+
+export type NewAchievement = {
+  category: AchievementCategory;
+  title: string;
+  detail?: string;
+  achievedOn: string;
+};

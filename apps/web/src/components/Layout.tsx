@@ -14,6 +14,7 @@ const links = [
   { to: '/crunch', label: 'Exam Crunch' },
   { to: '/revise', label: 'Revise' },
   { to: '/mine', label: 'My files' },
+  { to: '/achievements', label: 'Achievements' },
 ];
 
 export default function Layout() {

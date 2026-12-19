@@ -8,6 +8,7 @@ import FileDetail from './pages/FileDetail';
 import Profile from './pages/Profile';
 import ExamCrunch from './pages/ExamCrunch';
 import Revise from './pages/Revise';
+import AchievementsPage from './features/achievements/AchievementsPage';
 import NotFound from './pages/NotFound';
 import RouteError from './pages/RouteError';
 
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
       { index: true, Component: Library },
       { path: 'crunch', Component: ExamCrunch },
       { path: 'revise', Component: Revise },
+      { path: 'achievements', Component: AchievementsPage },
       { path: 'mine', Component: MyFiles },
       { path: 'upload', Component: Upload },
       { path: 'files/:id', Component: FileDetail },
