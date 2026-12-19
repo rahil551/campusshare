@@ -4,11 +4,11 @@ import { DevTokenController } from './dev-token.controller.js';
 import { TokensService } from './tokens.service.js';
 import { AuthController } from './auth.controller.js';
 import { AccountsModule } from '../accounts/accounts.module.js';
-
+import { GoogleVerifier } from './google-verifier.service.js';
 @Module({
   imports: [KeysModule, AccountsModule],
   controllers: [DevTokenController,AuthController],
-  providers: [TokensService],
+  providers: [TokensService, GoogleVerifier],
   exports: [TokensService],
 })
 export class TokensModule {}

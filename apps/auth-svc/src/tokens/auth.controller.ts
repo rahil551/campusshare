@@ -1,9 +1,23 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { AccountsService } from '../accounts/accounts.service.js';
+import { GoogleVerifier } from './google-verifier.service.js';
 import { TokensService } from './tokens.service.js';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly tokens: TokensService) {}
+  constructor(
+    private readonly tokens: TokensService,
+    private readonly accounts: AccountsService,
+    private readonly google: GoogleVerifier,
+  ) {}
+
+  @Post('google')
+  @HttpCode(200)
+  async googleLogin(@Body() body: { idToken: unknown }) {
+    const g = await this.google.verify(body?.idToken);
+    const account = await this.accounts.signIn({ provider: 'google', providerSub: g.sub, email: g.email });
+    return this.tokens.issuePair(account);
+  }
 
   @Post('refresh')
   @HttpCode(200)
