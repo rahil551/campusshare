@@ -40,3 +40,31 @@ export function startGoogleLogin(enterApp: () => void): void {
   mockSession.start(mockProfile.email);
   enterApp();
 }
+
+async function emailErrorMessage(res: Response): Promise<string> {
+  try {
+    const data = await res.json();
+    if (typeof data?.message === 'string') return data.message;
+  } catch {
+    /* no JSON body */
+  }
+  return res.status === 429 ? 'Too many tries. Please wait and try again.' : 'Something went wrong. Please try again.';
+}
+
+export async function requestEmailCode(email: string): Promise<void> {
+  const res = await fetch('/auth/email/start', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  if (!res.ok) throw new Error(await emailErrorMessage(res));
+}
+
+export async function verifyEmailCode(email: string, code: string): Promise<void> {
+  const res = await fetch('/auth/email/verify', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, code }),
+  });
+  if (!res.ok) throw new Error(await emailErrorMessage(res));
+}
