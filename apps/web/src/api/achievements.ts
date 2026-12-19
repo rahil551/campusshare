@@ -2,7 +2,7 @@
 // and the BFF routes exist, only this file changes (see the comments for each route).
 import type { Achievement, AchievementPage, NewAchievement, ReactionKind } from '../types';
 import { UnauthorizedError } from './errors';
-import { currentCollege, ME_ID, MOCK_COLLEGES, mockProfile } from './mock';
+import { currentCollege, MOCK_COLLEGES, mockUser } from './mock';
 import { mockAchievements, mockMyReactions } from './mockAchievements';
 import type { MockAchievement } from './mockAchievements';
 import { LIVE } from './mode';
@@ -95,15 +95,15 @@ export async function createAchievement(input: NewAchievement): Promise<Achievem
     throw new AchievementError(400, "The date can't be in the future.");
   }
   const since = Date.now() - 24 * 60 * 60 * 1000;
-  const recent = mockAchievements.filter((a) => a.authorId === ME_ID && Date.parse(a.createdAt) > since).length;
+  const recent = mockAchievements.filter((a) => a.authorId === mockUser().id && Date.parse(a.createdAt) > since).length;
   if (recent >= POSTS_PER_DAY) {
     throw new AchievementError(429, `You can post ${POSTS_PER_DAY} achievements a day. Try again tomorrow.`);
   }
   const post: MockAchievement = {
     id: `a${Date.now()}`,
     collegeId: college,
-    authorId: ME_ID,
-    authorName: mockProfile.displayName,
+    authorId: mockUser().id,
+    authorName: mockUser().displayName,
     authorBranch: null,
     category: input.category,
     title,

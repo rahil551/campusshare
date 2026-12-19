@@ -3,7 +3,7 @@
 import type { Access, CrunchItem, FileItem } from '../types';
 import { canSee } from '../audience';
 import { UnauthorizedError } from './errors';
-import { currentCollege, ME_ID, MOCK_COLLEGES, mockDownloadedByMe, mockFiles, mockProfile, mockWeeklyDownloads } from './mock';
+import { currentCollege, MOCK_COLLEGES, mockDownloadedByMe, mockFiles, mockWeeklyDownloads, mockUser } from './mock';
 import { LIVE } from './mode';
 import type { MockFile } from './mock';
 
@@ -38,7 +38,7 @@ export async function listPublicFiles(filters: PublicFilters = {}): Promise<File
     (f) =>
       f.visibility === 'PUBLIC' &&
       f.status === 'READY' &&
-      canSee(f, mockProfile) &&
+      canSee(f, mockUser()) &&
       (!q || f.title.toLowerCase().includes(q) || f.courseCode.toLowerCase().includes(q)) &&
       (!filters.subject || f.subject === filters.subject) &&
       (!filters.year || f.year === filters.year),
@@ -48,14 +48,14 @@ export async function listPublicFiles(filters: PublicFilters = {}): Promise<File
 // Later: GET /api/files/mine
 export async function listMyFiles(): Promise<FileItem[]> {
   await delay(400);
-  return collegeFiles().filter((f) => f.ownerId === ME_ID);
+  return collegeFiles().filter((f) => f.ownerId === mockUser().id);
 }
 
 // Later: GET /api/files/:id (404 when you're not allowed to see it)
 export async function getFile(id: string): Promise<FileItem | null> {
   await delay(300);
   const file = collegeFiles().find((f) => f.id === id);
-  if (!file || !canSee(file, mockProfile)) return null;
+  if (!file || !canSee(file, mockUser())) return null;
   return { ...file };
 }
 
@@ -89,8 +89,8 @@ export function uploadFile(
         const item: MockFile = {
           id: `f${Date.now()}`,
           collegeId: college.id,
-          ownerId: ME_ID,
-          ownerName: mockProfile.displayName,
+          ownerId: mockUser().id,
+          ownerName: mockUser().displayName,
           ...input,
           originalName: file.name,
           sizeBytes: file.size,
@@ -108,7 +108,7 @@ export function uploadFile(
 // Later: PATCH /api/files/:id with { visibility, audience }
 export async function setAccess(id: string, access: Access): Promise<FileItem> {
   await delay(300);
-  const file = collegeFiles().find((f) => f.id === id && f.ownerId === ME_ID);
+  const file = collegeFiles().find((f) => f.id === id && f.ownerId === mockUser().id);
   if (!file) throw new Error('Not found');
   file.visibility = access.visibility;
   file.audience = { ...access.audience, programmes: [...access.audience.programmes] };
@@ -118,7 +118,7 @@ export async function setAccess(id: string, access: Access): Promise<FileItem> {
 // Later: DELETE /api/files/:id
 export async function deleteFile(id: string): Promise<void> {
   await delay(300);
-  const file = collegeFiles().find((f) => f.id === id && f.ownerId === ME_ID);
+  const file = collegeFiles().find((f) => f.id === id && f.ownerId === mockUser().id);
   if (!file) throw new Error('Not found');
   mockFiles.splice(mockFiles.indexOf(file), 1);
 }
@@ -129,7 +129,7 @@ export async function deleteFile(id: string): Promise<void> {
 export async function getDownloadUrl(id: string): Promise<string | null> {
   await delay(200);
   const file = collegeFiles().find((f) => f.id === id);
-  if (!file || !canSee(file, mockProfile)) throw new Error('Not found');
+  if (!file || !canSee(file, mockUser())) throw new Error('Not found');
   if (!mockDownloadedByMe.has(id)) {
     mockDownloadedByMe.add(id);
     mockWeeklyDownloads.set(id, (mockWeeklyDownloads.get(id) ?? 0) + 1);
@@ -147,7 +147,7 @@ export async function listCrunch(courseCode?: string): Promise<CrunchItem[]> {
       (f) =>
         f.visibility === 'PUBLIC' &&
         f.status === 'READY' &&
-        canSee(f, mockProfile) &&
+        canSee(f, mockUser()) &&
         (!code || f.courseCode === code),
     )
     .map((f) => ({ ...f, downloads: mockWeeklyDownloads.get(f.id) ?? 0 }))
