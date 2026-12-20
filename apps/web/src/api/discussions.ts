@@ -103,7 +103,6 @@ export async function createThread(input: NewThread): Promise<{ id: string }> {
   if (body.length < 1) throw new DiscussionError(400, 'Write something first.');
   if (body.length > BODY_MAX) throw new DiscussionError(400, `Keep it under ${BODY_MAX} characters.`);
   const courseCode = (input.courseCode ?? '').trim().toUpperCase() || undefined;
-  if (input.kind === 'DISCUSSION' && !courseCode) throw new DiscussionError(400, 'Use a course code like CS301.');
   if (courseCode && !COURSE_CODE.test(courseCode)) throw new DiscussionError(400, 'Use a course code like CS301.');
   const t = await call<{ id: string }>('/api/threads', json('POST', { kind: input.kind, courseCode, title, body }));
   return { id: t.id };

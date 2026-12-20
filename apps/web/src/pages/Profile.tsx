@@ -14,11 +14,19 @@ import { LIVE } from '../api/mode';
 import { ui } from '../ui';
 import FacultyRequestCard from '../components/FacultyRequestCard';
 
+const COURSE_CODE = /^[A-Z]{2,4}\d{3}$/;
+const MAX_COURSES = 10;
+
 // Semesters to offer: the programme's length, or the longest programme while none is picked.
 function semestersFor(programme: Programme | ''): number[] {
   const years =
     PROGRAMMES.find((p) => p.value === programme)?.years ?? Math.max(...PROGRAMMES.map((p) => p.years));
   return Array.from({ length: years * 2 }, (_, i) => i + 1);
+}
+
+// "CS301, cs302  CS303" -> ["CS301", "CS302", "CS303"]
+function parseCourses(text: string): string[] {
+  return [...new Set(text.split(/[\s,;]+/).map((c) => c.trim().toUpperCase()).filter(Boolean))];
 }
 
 export default function Profile() {
@@ -42,11 +50,18 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const student = profile.role === 'STUDENT';
+
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [department, setDepartment] = useState(profile.department);
+  // Students
   const [programme, setProgramme] = useState<Programme | ''>(profile.programme ?? '');
   const [semester, setSemester] = useState(profile.semester ? String(profile.semester) : '');
+  // Faculty, staff and admins
+  const [designation, setDesignation] = useState(profile.designation ?? '');
+  const [coursesText, setCoursesText] = useState((profile.courses ?? []).join(', '));
   const [nameError, setNameError] = useState('');
+  const [coursesError, setCoursesError] = useState('');
 
   const save = useMutation({
     mutationFn: updateMe,
@@ -69,20 +84,50 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
   });
 
   function submit() {
+    let ok = true;
     if (displayName.trim().length < 2) {
       setNameError('Enter a name of at least 2 characters.');
-      return;
+      ok = false;
+    } else setNameError('');
+
+    const courses = parseCourses(coursesText);
+    if (!student) {
+      const bad = courses.find((c) => !COURSE_CODE.test(c));
+      if (bad) {
+        setCoursesError(`"${bad}" doesn't look like a course code. Use codes like CS301.`);
+        ok = false;
+      } else if (courses.length > MAX_COURSES) {
+        setCoursesError(`Add at most ${MAX_COURSES} courses.`);
+        ok = false;
+      } else setCoursesError('');
     }
-    setNameError('');
-    save.mutate({
-      displayName: displayName.trim(),
-      department: department.trim(),
-      programme: programme || null,
-      semester: semester ? Number(semester) : null,
-    });
+    if (!ok) return;
+
+    save.mutate(
+      student
+        ? {
+            displayName: displayName.trim(),
+            department: department.trim(),
+            programme: programme || null,
+            semester: semester ? Number(semester) : null,
+          }
+        : {
+            displayName: displayName.trim(),
+            department: department.trim(),
+            programme: null,
+            semester: null,
+            designation: designation.trim() || null,
+            courses,
+          },
+    );
   }
 
   const role = profile.role.charAt(0) + profile.role.slice(1).toLowerCase();
+  const subtitle = student
+    ? profile.programme && profile.semester
+      ? `${programmeLabel(profile.programme)} · ${ordinal(yearOfStudy(profile.semester))} year`
+      : 'Programme not set'
+    : [profile.designation, profile.department].filter(Boolean).join(' · ') || 'Designation not set';
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -100,11 +145,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             <p className="break-words text-white/75">{profile.email}</p>
             <p className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
               <span className="rounded-full bg-white px-3 py-1 text-ink">{role}</span>
-              <span className="rounded-full bg-emerald px-3 py-1 text-emerald-ink">
-                {profile.programme && profile.semester
-                  ? `${programmeLabel(profile.programme)} · ${ordinal(yearOfStudy(profile.semester))} year`
-                  : 'Programme not set'}
-              </span>
+              <span className="rounded-full bg-emerald px-3 py-1 text-emerald-ink">{subtitle}</span>
             </p>
           </div>
         </div>
@@ -143,53 +184,95 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
                   maxLength={80}
+                  placeholder={student ? 'e.g. CSE' : 'e.g. Computer Science and Engineering'}
                   className={ui.input}
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label htmlFor="programme" className={ui.label}>Programme</label>
-                <Select
-                  id="programme"
-                  value={programme}
-                  onChange={(e) => {
-                    const next = e.target.value as Programme | '';
-                    setProgramme(next);
-                    // M.Tech has 4 semesters: don't keep semester 7 from B.Tech.
-                    const max = semestersFor(next).length;
-                    if (Number(semester) > max) setSemester(String(max));
-                  }}
-                >
-                  {!programme && <option value="">Choose…</option>}
-                  {PROGRAMMES.map((p) => (
-                    <option key={p.value} value={p.value}>{p.label}</option>
-                  ))}
-                </Select>
-              </div>
+              {student ? (
+                <>
+                  <div className="space-y-1.5">
+                    <label htmlFor="programme" className={ui.label}>Programme</label>
+                    <Select
+                      id="programme"
+                      value={programme}
+                      onChange={(e) => {
+                        const next = e.target.value as Programme | '';
+                        setProgramme(next);
+                        // M.Tech has 4 semesters: don't keep semester 7 from B.Tech.
+                        const max = semestersFor(next).length;
+                        if (Number(semester) > max) setSemester(String(max));
+                      }}
+                    >
+                      {!programme && <option value="">Choose…</option>}
+                      {PROGRAMMES.map((p) => (
+                        <option key={p.value} value={p.value}>{p.label}</option>
+                      ))}
+                    </Select>
+                  </div>
 
-              <div className="space-y-1.5">
-                <label htmlFor="semester" className={ui.label}>Semester</label>
-                <Select
-                  id="semester"
-                  value={semester}
-                  onChange={(e) => setSemester(e.target.value)}
-                  aria-describedby="semester-help"
-                >
-                  {!semester && <option value="">Choose…</option>}
-                  {semestersFor(programme).map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </Select>
-                <p id="semester-help" className={ui.hint}>
-                  {semester ? `That's ${ordinal(yearOfStudy(Number(semester)))} year` : 'Pick your current semester'}
-                </p>
-              </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="semester" className={ui.label}>Semester</label>
+                    <Select
+                      id="semester"
+                      value={semester}
+                      onChange={(e) => setSemester(e.target.value)}
+                      aria-describedby="semester-help"
+                    >
+                      {!semester && <option value="">Choose…</option>}
+                      {semestersFor(programme).map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </Select>
+                    <p id="semester-help" className={ui.hint}>
+                      {semester ? `That's ${ordinal(yearOfStudy(Number(semester)))} year` : 'Pick your current semester'}
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-1.5">
+                    <label htmlFor="designation" className={ui.label}>Designation</label>
+                    <input
+                      id="designation"
+                      value={designation}
+                      onChange={(e) => setDesignation(e.target.value)}
+                      maxLength={80}
+                      placeholder="e.g. Assistant Professor"
+                      className={ui.input}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="courses" className={ui.label}>Courses you teach</label>
+                    <input
+                      id="courses"
+                      value={coursesText}
+                      onChange={(e) => {
+                        setCoursesText(e.target.value.toUpperCase());
+                        setCoursesError('');
+                      }}
+                      placeholder="CS301, CS302"
+                      autoCapitalize="characters"
+                      aria-invalid={!!coursesError}
+                      aria-describedby="courses-help"
+                      className={ui.input}
+                    />
+                    {coursesError ? (
+                      <p id="courses-help" className={ui.error}>{coursesError}</p>
+                    ) : (
+                      <p id="courses-help" className={ui.hint}>Separate with commas. Up to {MAX_COURSES}.</p>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
 
             <p className="flex items-start gap-3 rounded-[20px] bg-mist p-4 text-sm">
               <CapIcon className="mt-px h-5 w-5 shrink-0" />
-              Your programme and year decide which shared files you see. Some files are only for,
-              say, 2nd-year B.Tech students.
+              {student
+                ? 'Your programme and year decide which shared files you see. Some files are only for, say, 2nd-year B.Tech students.'
+                : 'Students see your name, designation and department next to your announcements, events and files.'}
             </p>
 
             <div className="flex flex-wrap items-center gap-4">
@@ -199,24 +282,26 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
               {save.isError && (
                 <p role="alert" className={`flex items-center gap-2 ${ui.error}`}>
                   <AlertIcon className="h-4 w-4" />
-                  Couldn't save. Try again.
+                  {save.error instanceof Error && save.error.message ? save.error.message : "Couldn't save. Try again."}
                 </p>
               )}
             </div>
             {LIVE && (
               <p className={ui.hint}>
                 These details are saved to your CampusShare account. Your account itself comes from your
-                college Google sign-in.
+                college sign-in.
               </p>
             )}
           </fieldset>
         </form>
       </section>
-      {profile.role === 'STUDENT' && (
-  <div className="mt-6">
-    <FacultyRequestCard />
-  </div>
-)}
+
+      {student && (
+        <div className="mt-6">
+          <FacultyRequestCard />
+        </div>
+      )}
+
       <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border-[1.5px] border-ink p-5">
         <div>
           <h2 className="font-extrabold">Sign out</h2>

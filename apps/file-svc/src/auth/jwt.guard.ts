@@ -8,6 +8,8 @@ export interface AuthUser {
   email: string;
   role: string;
   collegeId: string;
+  // The verified access token, passed on to user-svc to read the viewer's profile.
+  token: string;
 }
 
 @Injectable()
@@ -34,11 +36,12 @@ export class JwtGuard implements CanActivate {
         typeof sub !== 'string' ||
         typeof email !== 'string' ||
         typeof role !== 'string' ||
-        typeof collegeId !== 'string'
+        typeof collegeId !== 'string' ||
+        collegeId.length === 0
       ) {
         throw new UnauthorizedException();
       }
-      req.user = { userId: sub, email, role, collegeId };
+      req.user = { userId: sub, email, role, collegeId, token };
     } catch {
       throw new UnauthorizedException();
     }

@@ -7,7 +7,10 @@ import { currentCollege, mockSession, mockUser } from './mock';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export type ProfileUpdate = Pick<Profile, 'displayName' | 'department' | 'programme' | 'semester'>;
+export type ProfileUpdate = Pick<Profile, 'displayName' | 'department' | 'programme' | 'semester'> & {
+  designation?: string | null;
+  courses?: string[];
+};
 
 // ---- Live ----
 // GET /api/me: who you are (from the sign-in token).
@@ -19,9 +22,10 @@ type MeResponse = {
 };
 
 // GET/PUT /api/profile/me: your details (user service).
-type ProfileResponse = ProfileUpdate & {
+type ProfileResponse = Pick<Profile, 'displayName' | 'department' | 'programme' | 'semester'> & {
   id: string;
-  branch: string | null;
+  designation: string | null;
+  courses: string[];
 };
 
 function toProfile(me: MeResponse, details: ProfileResponse): Profile {
@@ -37,6 +41,8 @@ function toProfile(me: MeResponse, details: ProfileResponse): Profile {
     department: details.department,
     programme: details.programme,
     semester: details.semester,
+    designation: details.designation ?? null,
+    courses: details.courses ?? [],
   };
 }
 
@@ -71,6 +77,8 @@ export async function updateMe(changes: ProfileUpdate): Promise<Profile> {
         department: changes.department.trim(),
         programme: changes.programme,
         semester: changes.semester,
+        designation: changes.designation ?? null,
+        courses: changes.courses ?? [],
       }),
     });
     return toProfile(me, details);

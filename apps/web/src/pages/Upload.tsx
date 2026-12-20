@@ -5,10 +5,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isPastPaper, listMyFiles, listPublicFiles, uploadFile } from '../api/files';
 import type { NewFileInput } from '../api/files';
 import { getMe } from '../api/me';
-import { SUBJECTS, YEARS } from '../constants';
+import { YEARS } from '../constants';
 import { useCollegeName } from '../college';
 import { formatSize } from '../format';
-import { describeAccess, EVERYONE } from '../audience';
+import { describeAccess, EVERYONE, ordinal } from '../audience';
 import { DOC_TYPES, docTypeLabel, fileKind, subjectTone } from '../styles';
 import AudiencePicker from '../components/AudiencePicker';
 import LibraryCard from '../components/LibraryCard';
@@ -22,6 +22,7 @@ const PRIVATE: Access = { visibility: 'PRIVATE', audience: EVERYONE };
 
 const MAX_BYTES = 50 * 1024 * 1024;
 const TITLE_MAX = 120;
+const SUBJECT_MAX = 100;
 // Same list as the backend (file-svc EXTENSIONS). Old .doc and .ppt files are not accepted.
 const EXTENSIONS = ['.pdf', '.docx', '.pptx', '.png', '.jpg', '.jpeg'];
 const ACCEPT = EXTENSIONS.join(',');
@@ -71,6 +72,8 @@ export default function Upload() {
   const [openedAt] = useState(() => new Date());
 
   const me = useQuery({ queryKey: ['me'], queryFn: getMe });
+  // Faculty, staff and admins can also share with "faculty only".
+  const isTeacher = !!me.data && me.data.role !== 'STUDENT';
   const collegeName = useCollegeName();
   const queryClient = useQueryClient();
   const upload = useMutation({
@@ -104,7 +107,7 @@ export default function Upload() {
     else if (file.size > MAX_BYTES) e.file = `This file is ${formatSize(file.size)}. The limit is 50 MB.`;
     if (!docType) e.docType = 'Pick what kind of file it is.';
     if (title.trim().length < 3) e.title = 'Give it a title of at least 3 characters.';
-    if (!subject) e.subject = 'Pick a subject.';
+    if (subject.trim().length < 2) e.subject = 'Type the subject, e.g. Operating Systems.';
     if (!COURSE_CODE.test(courseCode.trim().toUpperCase())) e.courseCode = 'Use a course code like CS301.';
     if (!year) e.year = 'Pick a year.';
     return e;
@@ -118,7 +121,7 @@ export default function Upload() {
       input: {
         docType,
         title: title.trim(),
-        subject,
+        subject: subject.trim(),
         courseCode: courseCode.trim().toUpperCase(),
         year: Number(year),
         ...access,
@@ -181,13 +184,13 @@ export default function Upload() {
     );
   }
 
-  const tone = file ? subjectTone(subject || 'File') : null;
+  const tone = file ? subjectTone(subject.trim() || 'File') : null;
   const preview = {
     id: 'preview',
     title: title.trim() || 'Your title appears here',
-    subject: subject || 'Subject',
+    subject: subject.trim() || 'Subject',
     courseCode: courseCode.trim().toUpperCase() || 'CODE',
-    year: year ? Number(year) : openedAt.getFullYear(),
+    year: year ? Number(year) : 1,
     // No tag on the preview until a type is picked.
     docType: docType || ('OTHER' as const),
     ownerName: me.data?.displayName ?? 'You',
@@ -333,18 +336,20 @@ export default function Upload() {
               <div className="grid gap-5 sm:grid-cols-3">
                 <div className="space-y-1.5">
                   <label htmlFor="subject" className={ui.label}>Subject</label>
-                  <Select
+                  <input
                     id="subject"
                     value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
+                    onChange={(e) => {
+                      setSubject(e.target.value);
+                      setErrors((x) => ({ ...x, subject: undefined }));
+                    }}
+                    placeholder="e.g. Operating Systems"
+                    maxLength={SUBJECT_MAX}
+                    autoComplete="off"
                     aria-invalid={!!errors.subject}
                     aria-describedby="subject-error"
-                  >
-                    <option value="">Choose…</option>
-                    {SUBJECTS.map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </Select>
+                    className={ui.input}
+                  />
                   <FieldError id="subject-error" message={errors.subject} />
                 </div>
                 <div className="space-y-1.5">
@@ -372,7 +377,7 @@ export default function Upload() {
                   >
                     <option value="">Choose…</option>
                     {YEARS.map((y) => (
-                      <option key={y} value={y}>{y}</option>
+                      <option key={y} value={y}>{ordinal(y)} year</option>
                     ))}
                   </Select>
                   <FieldError id="year-error" message={errors.year} />
@@ -385,7 +390,7 @@ export default function Upload() {
                     <p className="flex items-start gap-2 font-bold">
                       <FileIcon className="mt-0.5 h-5 w-5 shrink-0" />
                       {duplicates.length === 1 ? 'This may already be shared' : `${duplicates.length} similar files are already shared`}:{' '}
-                      {dupCode} {year} {docTypeLabel(docType).toLowerCase()}
+                      {dupCode} {ordinal(Number(year))} year {docTypeLabel(docType).toLowerCase()}
                     </p>
                     <ul className="mt-2 space-y-1.5 pl-7 text-sm">
                       {duplicates.slice(0, 3).map((f) => (
@@ -418,7 +423,7 @@ export default function Upload() {
           </Section>
 
           <Section id="upload-access" title="Who can see it?">
-            <AudiencePicker value={access} onChange={setAccess} hideLegend />
+            <AudiencePicker value={access} onChange={setAccess} hideLegend allowFaculty={isTeacher} />
           </Section>
         </fieldset>
 
@@ -454,7 +459,9 @@ export default function Upload() {
               className="flex items-start gap-2 rounded-[20px] border-[1.5px] border-pink-ink bg-pink p-4 text-sm font-medium text-pink-ink"
             >
               <AlertIcon className="mt-px h-5 w-5 shrink-0" />
-              The upload failed. Check your connection and press Upload again.
+              {upload.error instanceof Error && upload.error.message
+                ? upload.error.message
+                : 'The upload failed. Check your connection and press Upload again.'}
             </div>
           )}
 

@@ -77,10 +77,11 @@ export const ProfileScalarFieldEnum = {
   collegeId: 'collegeId',
   displayName: 'displayName',
   department: 'department',
-  branch: 'branch',
   programme: 'programme',
   semester: 'semester',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  designation: 'designation',
+  courses: 'courses'
 } as const
 
 export type ProfileScalarFieldEnum = (typeof ProfileScalarFieldEnum)[keyof typeof ProfileScalarFieldEnum]

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { BODY_MAX, COURSE_CODE, DiscussionError, TITLE_MAX } from '../../api/discussions';
+import { getMe } from '../../api/me';
 import PageHeader from '../../components/PageHeader';
 import { ArrowLeftIcon } from '../../components/icons';
 import { useCollegeName } from '../../college';
@@ -24,7 +26,7 @@ type Errors = Partial<Record<Field, string>>;
 const KINDS: ThreadKind[] = ['DISCUSSION', 'ANNOUNCEMENT'];
 
 const HINTS: Record<ThreadKind, string> = {
-  DISCUSSION: 'About one course: ask something or share a resource.',
+  DISCUSSION: 'Ask something or share a resource. Add a course code to show it on that course too.',
   ANNOUNCEMENT: 'For everyone. Pinned at the top of the board.',
 };
 
@@ -39,12 +41,15 @@ export default function NewThreadPage() {
   const collegeName = useCollegeName();
   const create = useCreateThread();
 
-  // Anyone can post either type.
+  // Anyone can start a discussion; only faculty, staff and admins can post announcements.
+  const me = useQuery({ queryKey: ['me'], queryFn: getMe });
+  const canAnnounce = !!me.data && me.data.role !== 'STUDENT';
+
   // "Ask for it" from the Library opens with the course code and a title filled in.
   const location = useLocation();
   const [prefill] = useState(() => readPrefill(location.state));
   const [kind, setKind] = useState<ThreadKind>('DISCUSSION');
-  const announcement = kind === 'ANNOUNCEMENT';
+  const announcement = canAnnounce && kind === 'ANNOUNCEMENT';
 
   const [courseCode, setCourseCode] = useState(prefill.courseCode);
   const [title, setTitle] = useState(prefill.title);
@@ -56,8 +61,7 @@ export default function NewThreadPage() {
     const code = courseCode.trim().toUpperCase();
     const next: Errors = {};
     // Discussions need a course; for an announcement it's optional.
-    if (!code && !announcement) next.courseCode = 'Enter the course code.';
-    else if (code && !COURSE_CODE.test(code)) next.courseCode = 'Use a course code like CS301: 2 to 4 letters, then 3 digits.';
+    if (code && !COURSE_CODE.test(code)) next.courseCode = 'Use a course code like CS301: 2 to 4 letters, then 3 digits.';
     if (!title.trim()) next.title = 'Give it a title.';
     setErrors(next);
     const first = FIELD_ORDER.find((f) => next[f.field]);
@@ -67,7 +71,7 @@ export default function NewThreadPage() {
     }
     create.mutate(
       {
-        kind,
+        kind: announcement ? 'ANNOUNCEMENT' : 'DISCUSSION',
         courseCode: code || undefined,
         title: title.trim(),
         body: body.trim(),
@@ -102,40 +106,42 @@ export default function NewThreadPage() {
       </div>
 
       <form onSubmit={submit} noValidate className={`mt-6 space-y-6 p-5 sm:p-6 ${ui.card}`}>
-        <fieldset>
-          <legend className={`${ui.label} mb-2`}>Type</legend>
-          <div className="flex flex-wrap gap-2">
-            {KINDS.map((k) => (
-              <label
-                key={k}
-                className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] border-ink px-4 text-[15px] font-bold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink ${
-                  kind === k ? 'bg-ink text-white' : 'bg-white hover:bg-mist'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="kind"
-                  value={k}
-                  checked={kind === k}
-                  aria-describedby="kind-hint"
-                  onChange={() => {
-                    setKind(k);
-                    setErrors({});
-                  }}
-                  className="sr-only"
-                />
-                {KIND[k].label}
-              </label>
-            ))}
-          </div>
-          <p id="kind-hint" className={`mt-2 ${ui.hint}`}>
-            {HINTS[kind]}
-          </p>
-        </fieldset>
+        {canAnnounce && (
+          <fieldset>
+            <legend className={`${ui.label} mb-2`}>Type</legend>
+            <div className="flex flex-wrap gap-2">
+              {KINDS.map((k) => (
+                <label
+                  key={k}
+                  className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] border-ink px-4 text-[15px] font-bold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink ${
+                    kind === k ? 'bg-ink text-white' : 'bg-white hover:bg-mist'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="kind"
+                    value={k}
+                    checked={kind === k}
+                    aria-describedby="kind-hint"
+                    onChange={() => {
+                      setKind(k);
+                      setErrors({});
+                    }}
+                    className="sr-only"
+                  />
+                  {KIND[k].label}
+                </label>
+              ))}
+            </div>
+            <p id="kind-hint" className={`mt-2 ${ui.hint}`}>
+              {HINTS[kind]}
+            </p>
+          </fieldset>
+        )}
 
         <div className="space-y-1.5">
           <label htmlFor="d-course" className={ui.label}>
-            Course code{announcement && <span className="font-medium text-muted"> (optional: leave empty for the whole college)</span>}
+            Course code <span className="font-medium text-muted">(optional: leave empty for the whole college)</span>
           </label>
           <input
             id="d-course"
@@ -174,7 +180,7 @@ export default function NewThreadPage() {
               setTitle(e.target.value);
               setErrors((x) => ({ ...x, title: undefined }));
             }}
-            placeholder={PLACEHOLDERS[kind]}
+            placeholder={PLACEHOLDERS[announcement ? 'ANNOUNCEMENT' : 'DISCUSSION']}
             autoComplete="off"
             aria-invalid={errors.title ? true : undefined}
             aria-describedby={errors.title ? 'd-title-error' : undefined}

@@ -18,10 +18,30 @@ import { RateLimitService } from '../common/rate-limit.service.js';
 import { FileSvcClient } from './file-svc.client.js';
 
 const CREATE_FIELDS = [
-  'title', 'subject', 'courseCode', 'university', 'year',
-  'originalName', 'sizeBytes', 'mimeType', 'visibility', 'type',
+  'title',
+  'subject',
+  'courseCode',
+  'university',
+  'year',
+  'originalName',
+  'sizeBytes',
+  'mimeType',
+  'visibility',
+  'type',
+  'audienceProgrammes',
+  'audienceYear',
 ] as const;
-const UPDATE_FIELDS = ['title', 'subject', 'courseCode', 'year', 'type', 'visibility'] as const;
+
+const UPDATE_FIELDS = [
+  'title',
+  'subject',
+  'courseCode',
+  'year',
+  'type',
+  'visibility',
+  'audienceProgrammes',
+  'audienceYear',
+] as const;
 const PUBLIC_QUERY = ['courseCode', 'subject', 'year', 'type'] as const;
 const CRUNCH_QUERY = ['courseCode'] as const;
 
@@ -76,6 +96,7 @@ export class FilesController {
     await this.limits.hit(`upload:hour:${userId}`, 20, 60 * 60); // 20 uploads per hour
     await this.limits.hit(`upload:day:${userId}`, 50, 24 * 60 * 60); // 50 uploads per day
     return this.files.call(sid, 'POST', '/files', pick(body, CREATE_FIELDS));
+  
   }
 
   @Post(':id/complete')

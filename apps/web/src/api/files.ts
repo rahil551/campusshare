@@ -1,5 +1,6 @@
 // File data for the screens: real calls to the BFF (/api/files/*).
 import type { Access, Audience, CrunchItem, DocType, FileItem } from '../types';
+import { EVERYONE } from '../audience';
 import { UnauthorizedError } from './errors';
 import { MOCK_COLLEGES } from './mock';
 import { ApiError, liveFiles, type FileType, type LiveFile } from './files.live';
@@ -14,8 +15,18 @@ export const isPastPaper = (f: Pick<FileItem, 'docType'>) => PAST_PAPER_TYPES.in
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-// The backend has no audience yet: a public file is visible to the whole college.
-const EVERYONE: Audience = { programmes: [], yearOfStudy: null };
+// The audience file-svc stored (only PUBLIC files have one).
+const audienceOf = (f: LiveFile): Audience =>
+  f.visibility === 'PUBLIC'
+    ? { programmes: f.audienceProgrammes ?? [], yearOfStudy: f.audienceYear ?? null }
+    : EVERYONE;
+
+// What file-svc needs for an Access chosen in the picker.
+const audienceFields = (access: Access) => ({
+  visibility: access.visibility,
+  audienceProgrammes: access.visibility === 'PUBLIC' ? access.audience.programmes : [],
+  audienceYear: access.visibility === 'PUBLIC' ? access.audience.yearOfStudy : null,
+});
 
 // The backend stores only NOTES or PAST_PAPER, so mid-sem vs end-sem isn't kept yet.
 const toDocType = (t: FileType): DocType => (t === 'PAST_PAPER' ? 'END_SEM' : 'NOTES');
@@ -38,14 +49,12 @@ function me(): Promise<Me> {
 }
 
 // Backend file -> the shape the screens expect.
-function toItem(f: LiveFile & { ownerId?: string }, myId: string): FileItem {
-  const ownerId = f.ownerId ?? '';
+function toItem(f: LiveFile, myId: string): FileItem {
   return {
     ...f,
     docType: toDocType(f.type),
-    ownerId,
-    ownerName: ownerId === myId ? 'You' : 'A student',
-    audience: EVERYONE,
+    ownerName: f.ownerId === myId ? 'You' : 'A member',
+    audience: audienceOf(f),
   };
 }
 
@@ -153,7 +162,7 @@ export async function uploadFile(
       university: email.split('@')[1] ?? 'college', // backend needs it; the form doesn't ask
       year: Number(input.year),
       type: toFileType(input.docType),
-      visibility: input.visibility,
+      ...audienceFields(input),
     },
     file,
     onProgress,
@@ -161,10 +170,10 @@ export async function uploadFile(
   return { ...mineItem(created, id), docType: input.docType };
 }
 
-// PATCH /api/files/:id with { visibility }  (audience isn't in the backend yet)
+// PATCH /api/files/:id with { visibility, audienceProgrammes, audienceYear }
 export async function setAccess(id: string, access: Access): Promise<FileItem> {
   const { id: myId } = await me();
-  return mineItem(await liveFiles.update(id, { visibility: access.visibility }), myId);
+  return mineItem(await liveFiles.update(id, audienceFields(access)), myId);
 }
 
 // DELETE /api/files/:id

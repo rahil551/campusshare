@@ -1,6 +1,6 @@
 export type Programme = 'BTECH' | 'MTECH' | 'PHD';
 
-export type Visibility = 'PRIVATE' | 'PUBLIC';
+export type Visibility = 'PRIVATE' | 'FACULTY' | 'PUBLIC';
 
 // Who can see a PUBLIC file. An empty list or null means "any":
 // { programmes: [], yearOfStudy: null } is every student at the college.
@@ -60,6 +60,8 @@ export type Profile = {
   // null until the student sets it on the Profile page.
   programme: Programme | null;
   semester: number | null;
+  designation?: string | null;
+  courses?: string[];
 };
 
 // ---- Achievements (spec of 19 December 2026) ----

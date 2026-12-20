@@ -8,7 +8,7 @@ const PAGE = 20;
 const KINDS = Object.keys(REACTIONS) as ReactionKind[];
 
 const include = {
-  author: { select: { accountId: true, displayName: true, branch: true } },
+    author: { select: { accountId: true, displayName: true, department: true } },
   reactions: { select: { accountId: true, kind: true } },
 } as const;
 
@@ -19,7 +19,7 @@ type Row = {
   detail: string | null;
   achievedOn: Date;
   createdAt: Date;
-  author: { accountId: string; displayName: string; branch: string | null };
+    author: { accountId: string; displayName: string; department: string };
   reactions: { accountId: string; kind: string }[];
 };
 
@@ -37,7 +37,7 @@ function toDto(a: Row, userId: string) {
     detail: a.detail,
     achievedOn: a.achievedOn.toISOString().slice(0, 10),
     createdAt: a.createdAt.toISOString(),
-    author: { id: a.author.accountId, name: a.author.displayName, branch: a.author.branch },
+        author: { id: a.author.accountId, name: a.author.displayName, branch: a.author.department || null },
     hasProof: false,
     counts,
     mine,

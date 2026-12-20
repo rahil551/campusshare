@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -20,6 +20,7 @@ import {
   type ListPublicQuery,
   type UpdateFileInput,
 } from './files.schema.js';
+import { ViewerService, type Viewer } from './viewer.service.js';
 
 const UPLOAD_URL_TTL_SECONDS = 600;
 const DOWNLOAD_URL_TTL_SECONDS = 300;
@@ -29,6 +30,7 @@ const CRUNCH_SIZE = 10;
 
 const FILE_FIELDS = {
   id: true,
+  ownerId: true,
   title: true,
   subject: true,
   courseCode: true,
@@ -39,9 +41,27 @@ const FILE_FIELDS = {
   sizeBytes: true,
   mimeType: true,
   visibility: true,
+  audienceProgrammes: true,
+  audienceYear: true,
   status: true,
   createdAt: true,
 } as const;
+
+type Visibility = 'PRIVATE' | 'FACULTY' | 'PUBLIC';
+
+// Only faculty, staff and admins may share with "faculty only".
+function checkVisibility(user: AuthUser, visibility: Visibility | undefined) {
+  if (visibility === 'FACULTY' && user.role === 'STUDENT') {
+    throw new ForbiddenException('Only faculty can share a file with faculty only');
+  }
+}
+
+// The audience only means something for PUBLIC files.
+function audienceFor(visibility: Visibility, programmes: string[] | undefined, year: number | null | undefined) {
+  return visibility === 'PUBLIC'
+    ? { audienceProgrammes: [...new Set(programmes ?? [])] as ('BTECH' | 'MTECH' | 'PHD')[], audienceYear: year ?? null }
+    : { audienceProgrammes: [] as ('BTECH' | 'MTECH' | 'PHD')[], audienceYear: null };
+}
 
 @Injectable()
 export class FilesService {
@@ -49,12 +69,21 @@ export class FilesService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly events: EventsService,
+    private readonly viewers: ViewerService,
   ) {}
 
   async create(user: AuthUser, input: CreateFileInput) {
+    checkVisibility(user, input.visibility);
+    const { audienceProgrammes, audienceYear, ...rest } = input;
     const objectKey = `${user.collegeId}/${user.userId}/${randomUUID()}${EXTENSIONS[input.mimeType]}`;
     const file = await this.prisma.file.create({
-      data: { ...input, ownerId: user.userId, collegeId: user.collegeId, objectKey },
+      data: {
+        ...rest,
+        ...audienceFor(input.visibility, audienceProgrammes, audienceYear),
+        ownerId: user.userId,
+        collegeId: user.collegeId,
+        objectKey,
+      },
     });
     // Signing size and type means S3 rejects an upload that doesn't match what was declared.
     const uploadUrl = await getSignedUrl(
@@ -107,9 +136,10 @@ export class FilesService {
     });
   }
 
-  listPublic(user: AuthUser, query: ListPublicQuery) {
+  async listPublic(user: AuthUser, query: ListPublicQuery) {
+    const viewer = await this.viewers.get(user);
     return this.prisma.file.findMany({
-      where: { ...query, collegeId: user.collegeId, visibility: 'PUBLIC', status: 'READY' },
+      where: { ...query, status: 'READY', ...this.shared(user, viewer, true) },
       select: FILE_FIELDS,
       orderBy: { createdAt: 'desc' },
       take: PAGE_SIZE,
@@ -117,14 +147,16 @@ export class FilesService {
   }
 
   async findOne(user: AuthUser, id: string) {
-    const file = await this.prisma.file.findFirst({ where: { id, ...this.visibleTo(user) }, select: FILE_FIELDS });
+    const where = await this.visibleTo(user);
+    const file = await this.prisma.file.findFirst({ where: { id, ...where }, select: FILE_FIELDS });
     if (!file) throw new NotFoundException();
     return file;
   }
 
   async download(user: AuthUser, id: string) {
+    const where = await this.visibleTo(user);
     const file = await this.prisma.file.findFirst({
-      where: { id, ...this.visibleTo(user) },
+      where: { id, ...where },
       select: { objectKey: true, originalName: true, ownerId: true },
     });
     if (!file) throw new NotFoundException();
@@ -150,13 +182,15 @@ export class FilesService {
     return { url };
   }
 
+  // Exam Crunch counts PUBLIC files only (never faculty-only), filtered by the viewer's audience.
   async crunch(user: AuthUser, query: CrunchQuery) {
+    const viewer = await this.viewers.get(user);
     const since = new Date(Date.now() - CRUNCH_DAYS * 24 * 60 * 60 * 1000);
     const top = await this.prisma.download.groupBy({
       by: ['fileId'],
       where: {
         downloadedAt: { gte: since },
-        file: { ...query, collegeId: user.collegeId, visibility: 'PUBLIC', status: 'READY' },
+        file: { ...query, status: 'READY', ...this.shared(user, viewer, false) },
       },
       _count: { _all: true },
       orderBy: { _count: { fileId: 'desc' } },
@@ -175,8 +209,20 @@ export class FilesService {
   }
 
   async update(user: AuthUser, id: string, input: UpdateFileInput) {
+    checkVisibility(user, input.visibility);
     const before = await this.findOwned(user, id);
-    const file = await this.prisma.file.update({ where: { id }, data: input, select: FILE_FIELDS });
+    const { audienceProgrammes, audienceYear, ...rest } = input;
+    const visibility = input.visibility ?? before.visibility;
+    const audience = audienceFor(
+      visibility,
+      audienceProgrammes ?? before.audienceProgrammes,
+      audienceYear !== undefined ? audienceYear : before.audienceYear,
+    );
+    const file = await this.prisma.file.update({
+      where: { id },
+      data: { ...rest, ...audience },
+      select: FILE_FIELDS,
+    });
     if (file.status === 'READY' && file.visibility !== before.visibility) {
       this.events.publish('file.visibility_changed', id, {
         ownerId: user.userId,
@@ -199,16 +245,42 @@ export class FilesService {
   private async findOwned(user: AuthUser, id: string) {
     const file = await this.prisma.file.findFirst({
       where: { id, ownerId: user.userId },
-      select: { objectKey: true, visibility: true, status: true },
+      select: { objectKey: true, visibility: true, status: true, audienceProgrammes: true, audienceYear: true },
     });
     if (!file) throw new NotFoundException();
     return file;
   }
 
-  private visibleTo(user: AuthUser): Prisma.FileWhereInput {
+  // Files of the college someone else may see (not counting their own).
+  //  - faculty/staff/admin: every PUBLIC file, plus FACULTY files when includeFaculty
+  //  - students: PUBLIC files whose audience includes their programme and year
+  private shared(user: AuthUser, viewer: Viewer, includeFaculty: boolean): Prisma.FileWhereInput {
+    if (viewer.teacher) {
+      return {
+        collegeId: user.collegeId,
+        visibility: includeFaculty ? { in: ['PUBLIC', 'FACULTY'] } : 'PUBLIC',
+      };
+    }
+    return {
+      collegeId: user.collegeId,
+      visibility: 'PUBLIC',
+      AND: [
+        {
+          OR: [
+            { audienceProgrammes: { isEmpty: true } },
+            ...(viewer.programme ? [{ audienceProgrammes: { has: viewer.programme } }] : []),
+          ],
+        },
+        { OR: [{ audienceYear: null }, ...(viewer.year ? [{ audienceYear: viewer.year }] : [])] },
+      ],
+    };
+  }
+
+  private async visibleTo(user: AuthUser): Promise<Prisma.FileWhereInput> {
+    const viewer = await this.viewers.get(user);
     return {
       status: 'READY',
-      OR: [{ ownerId: user.userId }, { visibility: 'PUBLIC', collegeId: user.collegeId }],
+      OR: [{ ownerId: user.userId }, this.shared(user, viewer, true)],
     };
   }
 }

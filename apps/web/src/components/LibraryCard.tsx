@@ -3,7 +3,7 @@ import type { CrunchItem } from '../types';
 import { formatSize } from '../format';
 import { docTypeLabel, fileKind, subjectTone } from '../styles';
 import { isPastPaper } from '../api/files';
-import { isRestricted } from '../audience';
+import { isRestricted, ordinal } from '../audience';
 import { useDownload } from '../download';
 import { ui } from '../ui';
 import ReviseButton from './ReviseButton';
@@ -57,7 +57,7 @@ export default function LibraryCard({ file, preview = false }: { file: CardFile;
                 {file.courseCode}
               </Link>
             )}{' '}
-            · {file.year}
+            · {file.year >= 1 && file.year <= 5 ? `${ordinal(file.year)} year` : file.year}
           </p>
           {/* Past papers get a filled tag so they stand out while scrolling; "Other" gets none. */}
           {file.docType !== 'OTHER' && (
@@ -79,7 +79,7 @@ export default function LibraryCard({ file, preview = false }: { file: CardFile;
             </Link>
           )}
         </h2>
-        {(preview || isRestricted(file.audience)) && (
+        {(preview || file.visibility === 'FACULTY' || isRestricted(file.audience)) && (
           <p className="mt-2">
             <VisibilityChip access={file} />
           </p>

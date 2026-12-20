@@ -39,6 +39,8 @@ model Profile {
   semester     Int?
   updatedAt    DateTime      @updatedAt
   achievements Achievement[]
+  designation  String?  @db.VarChar(80)
+  courses      String[] @default([])
 
   @@index([collegeId])
 }

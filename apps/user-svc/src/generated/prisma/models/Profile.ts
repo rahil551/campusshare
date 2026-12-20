@@ -39,10 +39,10 @@ export type ProfileMinAggregateOutputType = {
   collegeId: string | null
   displayName: string | null
   department: string | null
-  branch: string | null
   programme: $Enums.Programme | null
   semester: number | null
   updatedAt: Date | null
+  designation: string | null
 }
 
 export type ProfileMaxAggregateOutputType = {
@@ -50,10 +50,10 @@ export type ProfileMaxAggregateOutputType = {
   collegeId: string | null
   displayName: string | null
   department: string | null
-  branch: string | null
   programme: $Enums.Programme | null
   semester: number | null
   updatedAt: Date | null
+  designation: string | null
 }
 
 export type ProfileCountAggregateOutputType = {
@@ -61,10 +61,11 @@ export type ProfileCountAggregateOutputType = {
   collegeId: number
   displayName: number
   department: number
-  branch: number
   programme: number
   semester: number
   updatedAt: number
+  designation: number
+  courses: number
   _all: number
 }
 
@@ -82,10 +83,10 @@ export type ProfileMinAggregateInputType = {
   collegeId?: true
   displayName?: true
   department?: true
-  branch?: true
   programme?: true
   semester?: true
   updatedAt?: true
+  designation?: true
 }
 
 export type ProfileMaxAggregateInputType = {
@@ -93,10 +94,10 @@ export type ProfileMaxAggregateInputType = {
   collegeId?: true
   displayName?: true
   department?: true
-  branch?: true
   programme?: true
   semester?: true
   updatedAt?: true
+  designation?: true
 }
 
 export type ProfileCountAggregateInputType = {
@@ -104,10 +105,11 @@ export type ProfileCountAggregateInputType = {
   collegeId?: true
   displayName?: true
   department?: true
-  branch?: true
   programme?: true
   semester?: true
   updatedAt?: true
+  designation?: true
+  courses?: true
   _all?: true
 }
 
@@ -202,10 +204,11 @@ export type ProfileGroupByOutputType = {
   collegeId: string
   displayName: string
   department: string
-  branch: string | null
   programme: $Enums.Programme | null
   semester: number | null
   updatedAt: Date
+  designation: string | null
+  courses: string[]
   _count: ProfileCountAggregateOutputType | null
   _avg: ProfileAvgAggregateOutputType | null
   _sum: ProfileSumAggregateOutputType | null
@@ -236,10 +239,11 @@ export type ProfileWhereInput = {
   collegeId?: Prisma.UuidFilter<"Profile"> | string
   displayName?: Prisma.StringFilter<"Profile"> | string
   department?: Prisma.StringFilter<"Profile"> | string
-  branch?: Prisma.StringNullableFilter<"Profile"> | string | null
   programme?: Prisma.EnumProgrammeNullableFilter<"Profile"> | $Enums.Programme | null
   semester?: Prisma.IntNullableFilter<"Profile"> | number | null
   updatedAt?: Prisma.DateTimeFilter<"Profile"> | Date | string
+  designation?: Prisma.StringNullableFilter<"Profile"> | string | null
+  courses?: Prisma.StringNullableListFilter<"Profile">
   achievements?: Prisma.AchievementListRelationFilter
 }
 
@@ -248,10 +252,11 @@ export type ProfileOrderByWithRelationInput = {
   collegeId?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   department?: Prisma.SortOrder
-  branch?: Prisma.SortOrderInput | Prisma.SortOrder
   programme?: Prisma.SortOrderInput | Prisma.SortOrder
   semester?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  designation?: Prisma.SortOrderInput | Prisma.SortOrder
+  courses?: Prisma.SortOrder
   achievements?: Prisma.AchievementOrderByRelationAggregateInput
 }
 
@@ -263,10 +268,11 @@ export type ProfileWhereUniqueInput = Prisma.AtLeast<{
   collegeId?: Prisma.UuidFilter<"Profile"> | string
   displayName?: Prisma.StringFilter<"Profile"> | string
   department?: Prisma.StringFilter<"Profile"> | string
-  branch?: Prisma.StringNullableFilter<"Profile"> | string | null
   programme?: Prisma.EnumProgrammeNullableFilter<"Profile"> | $Enums.Programme | null
   semester?: Prisma.IntNullableFilter<"Profile"> | number | null
   updatedAt?: Prisma.DateTimeFilter<"Profile"> | Date | string
+  designation?: Prisma.StringNullableFilter<"Profile"> | string | null
+  courses?: Prisma.StringNullableListFilter<"Profile">
   achievements?: Prisma.AchievementListRelationFilter
 }, "accountId">
 
@@ -275,10 +281,11 @@ export type ProfileOrderByWithAggregationInput = {
   collegeId?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   department?: Prisma.SortOrder
-  branch?: Prisma.SortOrderInput | Prisma.SortOrder
   programme?: Prisma.SortOrderInput | Prisma.SortOrder
   semester?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  designation?: Prisma.SortOrderInput | Prisma.SortOrder
+  courses?: Prisma.SortOrder
   _count?: Prisma.ProfileCountOrderByAggregateInput
   _avg?: Prisma.ProfileAvgOrderByAggregateInput
   _max?: Prisma.ProfileMaxOrderByAggregateInput
@@ -294,10 +301,11 @@ export type ProfileScalarWhereWithAggregatesInput = {
   collegeId?: Prisma.UuidWithAggregatesFilter<"Profile"> | string
   displayName?: Prisma.StringWithAggregatesFilter<"Profile"> | string
   department?: Prisma.StringWithAggregatesFilter<"Profile"> | string
-  branch?: Prisma.StringNullableWithAggregatesFilter<"Profile"> | string | null
   programme?: Prisma.EnumProgrammeNullableWithAggregatesFilter<"Profile"> | $Enums.Programme | null
   semester?: Prisma.IntNullableWithAggregatesFilter<"Profile"> | number | null
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Profile"> | Date | string
+  designation?: Prisma.StringNullableWithAggregatesFilter<"Profile"> | string | null
+  courses?: Prisma.StringNullableListFilter<"Profile">
 }
 
 export type ProfileCreateInput = {
@@ -305,10 +313,11 @@ export type ProfileCreateInput = {
   collegeId: string
   displayName: string
   department?: string
-  branch?: string | null
   programme?: $Enums.Programme | null
   semester?: number | null
   updatedAt?: Date | string
+  designation?: string | null
+  courses?: Prisma.ProfileCreatecoursesInput | string[]
   achievements?: Prisma.AchievementCreateNestedManyWithoutAuthorInput
 }
 
@@ -317,10 +326,11 @@ export type ProfileUncheckedCreateInput = {
   collegeId: string
   displayName: string
   department?: string
-  branch?: string | null
   programme?: $Enums.Programme | null
   semester?: number | null
   updatedAt?: Date | string
+  designation?: string | null
+  courses?: Prisma.ProfileCreatecoursesInput | string[]
   achievements?: Prisma.AchievementUncheckedCreateNestedManyWithoutAuthorInput
 }
 
@@ -329,10 +339,11 @@ export type ProfileUpdateInput = {
   collegeId?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   department?: Prisma.StringFieldUpdateOperationsInput | string
-  branch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   programme?: Prisma.NullableEnumProgrammeFieldUpdateOperationsInput | $Enums.Programme | null
   semester?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  courses?: Prisma.ProfileUpdatecoursesInput | string[]
   achievements?: Prisma.AchievementUpdateManyWithoutAuthorNestedInput
 }
 
@@ -341,10 +352,11 @@ export type ProfileUncheckedUpdateInput = {
   collegeId?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   department?: Prisma.StringFieldUpdateOperationsInput | string
-  branch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   programme?: Prisma.NullableEnumProgrammeFieldUpdateOperationsInput | $Enums.Programme | null
   semester?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  courses?: Prisma.ProfileUpdatecoursesInput | string[]
   achievements?: Prisma.AchievementUncheckedUpdateManyWithoutAuthorNestedInput
 }
 
@@ -353,10 +365,11 @@ export type ProfileCreateManyInput = {
   collegeId: string
   displayName: string
   department?: string
-  branch?: string | null
   programme?: $Enums.Programme | null
   semester?: number | null
   updatedAt?: Date | string
+  designation?: string | null
+  courses?: Prisma.ProfileCreatecoursesInput | string[]
 }
 
 export type ProfileUpdateManyMutationInput = {
@@ -364,10 +377,11 @@ export type ProfileUpdateManyMutationInput = {
   collegeId?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   department?: Prisma.StringFieldUpdateOperationsInput | string
-  branch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   programme?: Prisma.NullableEnumProgrammeFieldUpdateOperationsInput | $Enums.Programme | null
   semester?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  courses?: Prisma.ProfileUpdatecoursesInput | string[]
 }
 
 export type ProfileUncheckedUpdateManyInput = {
@@ -375,10 +389,19 @@ export type ProfileUncheckedUpdateManyInput = {
   collegeId?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   department?: Prisma.StringFieldUpdateOperationsInput | string
-  branch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   programme?: Prisma.NullableEnumProgrammeFieldUpdateOperationsInput | $Enums.Programme | null
   semester?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  courses?: Prisma.ProfileUpdatecoursesInput | string[]
+}
+
+export type StringNullableListFilter<$PrismaModel = never> = {
+  equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null
+  has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null
+  hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  isEmpty?: boolean
 }
 
 export type ProfileCountOrderByAggregateInput = {
@@ -386,10 +409,11 @@ export type ProfileCountOrderByAggregateInput = {
   collegeId?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   department?: Prisma.SortOrder
-  branch?: Prisma.SortOrder
   programme?: Prisma.SortOrder
   semester?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  designation?: Prisma.SortOrder
+  courses?: Prisma.SortOrder
 }
 
 export type ProfileAvgOrderByAggregateInput = {
@@ -401,10 +425,10 @@ export type ProfileMaxOrderByAggregateInput = {
   collegeId?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   department?: Prisma.SortOrder
-  branch?: Prisma.SortOrder
   programme?: Prisma.SortOrder
   semester?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  designation?: Prisma.SortOrder
 }
 
 export type ProfileMinOrderByAggregateInput = {
@@ -412,10 +436,10 @@ export type ProfileMinOrderByAggregateInput = {
   collegeId?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   department?: Prisma.SortOrder
-  branch?: Prisma.SortOrder
   programme?: Prisma.SortOrder
   semester?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  designation?: Prisma.SortOrder
 }
 
 export type ProfileSumOrderByAggregateInput = {
@@ -427,12 +451,12 @@ export type ProfileScalarRelationFilter = {
   isNot?: Prisma.ProfileWhereInput
 }
 
-export type StringFieldUpdateOperationsInput = {
-  set?: string
+export type ProfileCreatecoursesInput = {
+  set: string[]
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
+export type StringFieldUpdateOperationsInput = {
+  set?: string
 }
 
 export type NullableEnumProgrammeFieldUpdateOperationsInput = {
@@ -449,6 +473,15 @@ export type NullableIntFieldUpdateOperationsInput = {
 
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
+export type ProfileUpdatecoursesInput = {
+  set?: string[]
+  push?: string | string[]
 }
 
 export type ProfileCreateNestedOneWithoutAchievementsInput = {
@@ -470,10 +503,11 @@ export type ProfileCreateWithoutAchievementsInput = {
   collegeId: string
   displayName: string
   department?: string
-  branch?: string | null
   programme?: $Enums.Programme | null
   semester?: number | null
   updatedAt?: Date | string
+  designation?: string | null
+  courses?: Prisma.ProfileCreatecoursesInput | string[]
 }
 
 export type ProfileUncheckedCreateWithoutAchievementsInput = {
@@ -481,10 +515,11 @@ export type ProfileUncheckedCreateWithoutAchievementsInput = {
   collegeId: string
   displayName: string
   department?: string
-  branch?: string | null
   programme?: $Enums.Programme | null
   semester?: number | null
   updatedAt?: Date | string
+  designation?: string | null
+  courses?: Prisma.ProfileCreatecoursesInput | string[]
 }
 
 export type ProfileCreateOrConnectWithoutAchievementsInput = {
@@ -508,10 +543,11 @@ export type ProfileUpdateWithoutAchievementsInput = {
   collegeId?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   department?: Prisma.StringFieldUpdateOperationsInput | string
-  branch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   programme?: Prisma.NullableEnumProgrammeFieldUpdateOperationsInput | $Enums.Programme | null
   semester?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  courses?: Prisma.ProfileUpdatecoursesInput | string[]
 }
 
 export type ProfileUncheckedUpdateWithoutAchievementsInput = {
@@ -519,10 +555,11 @@ export type ProfileUncheckedUpdateWithoutAchievementsInput = {
   collegeId?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   department?: Prisma.StringFieldUpdateOperationsInput | string
-  branch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   programme?: Prisma.NullableEnumProgrammeFieldUpdateOperationsInput | $Enums.Programme | null
   semester?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  courses?: Prisma.ProfileUpdatecoursesInput | string[]
 }
 
 
@@ -561,10 +598,11 @@ export type ProfileSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   collegeId?: boolean
   displayName?: boolean
   department?: boolean
-  branch?: boolean
   programme?: boolean
   semester?: boolean
   updatedAt?: boolean
+  designation?: boolean
+  courses?: boolean
   achievements?: boolean | Prisma.Profile$achievementsArgs<ExtArgs>
   _count?: boolean | Prisma.ProfileCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["profile"]>
@@ -574,10 +612,11 @@ export type ProfileSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   collegeId?: boolean
   displayName?: boolean
   department?: boolean
-  branch?: boolean
   programme?: boolean
   semester?: boolean
   updatedAt?: boolean
+  designation?: boolean
+  courses?: boolean
 }, ExtArgs["result"]["profile"]>
 
 export type ProfileSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -585,10 +624,11 @@ export type ProfileSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   collegeId?: boolean
   displayName?: boolean
   department?: boolean
-  branch?: boolean
   programme?: boolean
   semester?: boolean
   updatedAt?: boolean
+  designation?: boolean
+  courses?: boolean
 }, ExtArgs["result"]["profile"]>
 
 export type ProfileSelectScalar = {
@@ -596,13 +636,14 @@ export type ProfileSelectScalar = {
   collegeId?: boolean
   displayName?: boolean
   department?: boolean
-  branch?: boolean
   programme?: boolean
   semester?: boolean
   updatedAt?: boolean
+  designation?: boolean
+  courses?: boolean
 }
 
-export type ProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"accountId" | "collegeId" | "displayName" | "department" | "branch" | "programme" | "semester" | "updatedAt", ExtArgs["result"]["profile"]>
+export type ProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"accountId" | "collegeId" | "displayName" | "department" | "programme" | "semester" | "updatedAt" | "designation" | "courses", ExtArgs["result"]["profile"]>
 export type ProfileInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   achievements?: boolean | Prisma.Profile$achievementsArgs<ExtArgs>
   _count?: boolean | Prisma.ProfileCountOutputTypeDefaultArgs<ExtArgs>
@@ -620,10 +661,11 @@ export type $ProfilePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     collegeId: string
     displayName: string
     department: string
-    branch: string | null
     programme: $Enums.Programme | null
     semester: number | null
     updatedAt: Date
+    designation: string | null
+    courses: string[]
   }, ExtArgs["result"]["profile"]>
   composites: {}
 }
@@ -1052,10 +1094,11 @@ export interface ProfileFieldRefs {
   readonly collegeId: Prisma.FieldRef<"Profile", 'String'>
   readonly displayName: Prisma.FieldRef<"Profile", 'String'>
   readonly department: Prisma.FieldRef<"Profile", 'String'>
-  readonly branch: Prisma.FieldRef<"Profile", 'String'>
   readonly programme: Prisma.FieldRef<"Profile", 'Programme'>
   readonly semester: Prisma.FieldRef<"Profile", 'Int'>
   readonly updatedAt: Prisma.FieldRef<"Profile", 'DateTime'>
+  readonly designation: Prisma.FieldRef<"Profile", 'String'>
+  readonly courses: Prisma.FieldRef<"Profile", 'String[]'>
 }
     
 
