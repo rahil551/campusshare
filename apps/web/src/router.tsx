@@ -19,6 +19,7 @@ import Courses from './pages/Courses';
 import CalendarPage from './pages/Calendar';
 import NotFound from './pages/NotFound';
 import RouteError from './pages/RouteError';
+import AdminRequests from './pages/AdminRequests';
 
 export const router = createBrowserRouter([
   { path: '/login', Component: Login, ErrorBoundary: RouteError },
@@ -33,6 +34,7 @@ export const router = createBrowserRouter([
       { path: 'revise', Component: Revise },
       { path: 'discuss', Component: DiscussionsPage },
       { path: 'discuss/new', Component: NewThreadPage },
+      { path: 'admin/requests', Component: AdminRequests },
       { path: 'discuss/:id', Component: ThreadPage },
       { path: 'tools', Component: Tools },
       { path: 'calendar', Component: CalendarPage },

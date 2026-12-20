@@ -25,6 +25,7 @@ model Account {
   refreshTokens RefreshToken[]
   college       College        @relation(fields: [collegeId], references: [id])
   collegeId     String         @db.Uuid
+  roleRequests RoleRequest[]
 
   @@unique([provider, providerSub])
   @@index([collegeId])
@@ -61,4 +62,28 @@ model EmailCode {
   createdAt DateTime  @default(now())
 
   @@index([email, createdAt])
+}
+enum RoleRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model RoleRequest {
+  id           String            @id @default(uuid()) @db.Uuid
+  account      Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountId    String            @db.Uuid
+  collegeId    String            @db.Uuid
+  designation  String            @db.VarChar(80)
+  department   String            @db.VarChar(80)
+  idImage      Bytes?
+  idImageType  String?
+  status       RoleRequestStatus @default(PENDING)
+  reviewedById String?           @db.Uuid
+  reviewNote   String?           @db.VarChar(300)
+  createdAt    DateTime          @default(now())
+  reviewedAt   DateTime?
+
+  @@index([collegeId, status, createdAt])
+  @@index([accountId])
 }
