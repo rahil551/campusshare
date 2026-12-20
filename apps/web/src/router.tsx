@@ -14,6 +14,7 @@ import NewThreadPage from './features/discussions/NewThreadPage';
 import ThreadPage from './features/discussions/ThreadPage';
 import NotFound from './pages/NotFound';
 import RouteError from './pages/RouteError';
+import AdminRequests from './pages/AdminRequests';
 
 export const router = createBrowserRouter([
   { path: '/login', Component: Login, ErrorBoundary: RouteError },
@@ -27,6 +28,7 @@ export const router = createBrowserRouter([
       { path: 'revise', Component: Revise },
       { path: 'discuss', Component: DiscussionsPage },
       { path: 'discuss/new', Component: NewThreadPage },
+      { path: 'admin/requests', Component: AdminRequests },
       { path: 'discuss/:id', Component: ThreadPage },
       { path: 'achievements', Component: AchievementsPage },
       { path: 'mine', Component: MyFiles },

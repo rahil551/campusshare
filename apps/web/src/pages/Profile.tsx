@@ -12,6 +12,7 @@ import type { Profile as ProfileData, Programme } from '../types';
 import { useToast } from '../toast';
 import { LIVE } from '../api/mode';
 import { ui } from '../ui';
+import FacultyRequestCard from '../components/FacultyRequestCard';
 
 // Semesters to offer: the programme's length, or the longest programme while none is picked.
 function semestersFor(programme: Programme | ''): number[] {
@@ -211,7 +212,11 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
           </fieldset>
         </form>
       </section>
-
+      {profile.role === 'STUDENT' && (
+  <div className="mt-6">
+    <FacultyRequestCard />
+  </div>
+)}
       <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border-[1.5px] border-ink p-5">
         <div>
           <h2 className="font-extrabold">Sign out</h2>
