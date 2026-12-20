@@ -23,25 +23,20 @@ function inDays(days: number): string {
   return `in ${days} days`;
 }
 
-const chip = (selected: boolean) =>
-  `flex min-h-11 items-center rounded-full border-[1.5px] border-ink px-4 text-sm font-bold whitespace-nowrap transition-colors ${ui.focus} ${
-    selected ? 'bg-ink text-white' : 'bg-white text-ink hover:bg-mist'
-  }`;
-
-// Every course at the student's college, each opening its course page.
+// The courses for the student's own programme and year, each opening its course page.
+// Without a programme and semester in Profile (e.g. a teacher), every course is shown.
 export default function Courses() {
   const collegeName = useCollegeName();
   const me = useQuery({ queryKey: ['me'], queryFn: getMe });
   const courses = useQuery({ queryKey: ['courses', 'list'], queryFn: listCourses });
   const [q, setQ] = useState('');
-  const [mine, setMine] = useState(false);
   const search = useDebouncedValue(q.trim().toLowerCase());
 
-  // "My year" needs the student's programme and semester from Profile.
+  // The student's programme and year of study, from Profile.
   const programme = me.data?.programme ?? null;
   const year = me.data?.semester ? yearOfStudy(me.data.semester) : null;
-  const canFilterMine = programme !== null && year !== null;
-  const myYearLabel = canFilterMine ? `${programmeLabel(programme)} ${ordinal(year)} year` : '';
+  const known = programme !== null && year !== null;
+  const myYearLabel = known ? `${programmeLabel(programme)} ${ordinal(year)} year` : '';
 
   const all = courses.data ?? [];
   const shown = all.filter(
@@ -50,18 +45,34 @@ export default function Courses() {
         c.code.toLowerCase().includes(search) ||
         c.name.toLowerCase().includes(search) ||
         (c.teacher ?? '').toLowerCase().includes(search)) &&
-      (!mine || !canFilterMine || (c.programme === programme && c.yearOfStudy === year)),
+      (!known || (c.programme === programme && c.yearOfStudy === year)),
   );
-  const filtered = Boolean(search) || (mine && canFilterMine);
+  const filtered = Boolean(search);
 
   function clear() {
     setQ('');
-    setMine(false);
   }
 
   return (
     <div>
-      <PageHeader title="Courses" description={`Every course at ${collegeName}, with its files, discussions and exam.`} />
+      <PageHeader
+        title="Courses"
+        description={
+          known
+            ? `Your ${myYearLabel} courses at ${collegeName}, with their files, discussions and exams.`
+            : `Every course at ${collegeName}, with its files, discussions and exam.`
+        }
+      />
+
+      {me.isSuccess && !known && me.data.role === 'STUDENT' && (
+        <p className="mt-4 rounded-[20px] border-[1.5px] border-ink bg-mist px-4 py-3 text-sm">
+          Set your programme and semester in{' '}
+          <Link to="/profile" className={ui.link}>
+            Profile
+          </Link>{' '}
+          to see only your courses.
+        </p>
+      )}
 
       <form role="search" onSubmit={(e) => e.preventDefault()} className="mt-6 space-y-4">
         <div className="relative">
@@ -78,16 +89,6 @@ export default function Courses() {
             className={`${ui.inputBase} min-h-13 rounded-full py-3 pr-5 pl-12 text-base sm:text-[17px]`}
           />
         </div>
-        {canFilterMine && (
-          <div role="group" aria-label="Which courses" className="flex flex-wrap gap-2">
-            <button type="button" aria-pressed={!mine} onClick={() => setMine(false)} className={chip(!mine)}>
-              All courses
-            </button>
-            <button type="button" aria-pressed={mine} onClick={() => setMine(true)} className={chip(mine)}>
-              My year: {myYearLabel}
-            </button>
-          </div>
-        )}
       </form>
 
       <div className="mt-6 flex min-h-6 items-center justify-between gap-3">
@@ -98,7 +99,7 @@ export default function Courses() {
         )}
         {filtered && (
           <button type="button" onClick={clear} className={`text-sm ${ui.link}`}>
-            Clear filters
+            Clear search
           </button>
         )}
       </div>
@@ -119,15 +120,17 @@ export default function Courses() {
               title="No courses match"
               action={
                 <button type="button" onClick={clear} className={ui.outline}>
-                  Clear filters
+                  Clear search
                 </button>
               }
             >
               Try another code, name or teacher.
             </EmptyState>
           ) : (
-            <EmptyState icon={<BookIcon className="h-6 w-6" />} title="No courses yet">
-              Courses appear here once your college adds them or students share files for them.
+            <EmptyState icon={<BookIcon className="h-6 w-6" />} title={known ? `No ${myYearLabel} courses yet` : 'No courses yet'}>
+              {known
+                ? 'Courses for your year appear here once your college adds them. Check your programme and semester in Profile.'
+                : 'Courses appear here once your college adds them or students share files for them.'}
             </EmptyState>
           )
         ) : (
