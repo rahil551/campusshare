@@ -2,19 +2,19 @@ import { useState } from 'react';
 import type { DragEvent, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { uploadFile } from '../api/files';
+import { isPastPaper, listMyFiles, listPublicFiles, uploadFile } from '../api/files';
 import type { NewFileInput } from '../api/files';
 import { getMe } from '../api/me';
 import { SUBJECTS, YEARS } from '../constants';
 import { useCollegeName } from '../college';
 import { formatSize } from '../format';
 import { describeAccess, EVERYONE } from '../audience';
-import { DOC_TYPES, fileKind, subjectTone } from '../styles';
+import { DOC_TYPES, docTypeLabel, fileKind, subjectTone } from '../styles';
 import AudiencePicker from '../components/AudiencePicker';
 import LibraryCard from '../components/LibraryCard';
 import PageHeader from '../components/PageHeader';
 import Select from '../components/Select';
-import { AlertIcon, CheckIcon, UploadIcon, XIcon } from '../components/icons';
+import { AlertIcon, ArrowRightIcon, CheckIcon, FileIcon, UploadIcon, XIcon } from '../components/icons';
 import { ui } from '../ui';
 import type { Access, DocType } from '../types';
 
@@ -78,6 +78,23 @@ export default function Upload() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['files'] }),
   });
   const busy = upload.isPending;
+
+  // Duplicate check: a past paper with the same course code, year and type may already be
+  // shared. Only past papers: one course has many different sets of notes. Never blocks
+  // the upload (it may be another set, or a better scan).
+  const dupCode = courseCode.trim().toUpperCase();
+  const checkDuplicates = !!docType && isPastPaper({ docType }) && COURSE_CODE.test(dupCode) && !!year;
+  const libraryPapers = useQuery({
+    queryKey: ['files', 'public', { q: '', year: '', pastPapersOnly: true, sort: 'downloads' }],
+    queryFn: () => listPublicFiles({ pastPapersOnly: true, sort: 'downloads' }),
+    enabled: checkDuplicates,
+  });
+  const myFiles = useQuery({ queryKey: ['files', 'mine'], queryFn: listMyFiles, enabled: checkDuplicates });
+  const duplicates = checkDuplicates
+    ? [...(libraryPapers.data ?? []), ...(myFiles.data ?? [])]
+        .filter((f) => f.courseCode === dupCode && f.year === Number(year) && f.docType === docType)
+        .filter((f, i, list) => list.findIndex((g) => g.id === f.id) === i)
+    : [];
 
   function validate(): Errors {
     const e: Errors = {};
@@ -360,6 +377,42 @@ export default function Upload() {
                   </Select>
                   <FieldError id="year-error" message={errors.year} />
                 </div>
+              </div>
+
+              <div aria-live="polite">
+                {duplicates.length > 0 && docType && (
+                  <div className="rounded-[20px] border-[1.5px] border-ink bg-mist p-4">
+                    <p className="flex items-start gap-2 font-bold">
+                      <FileIcon className="mt-0.5 h-5 w-5 shrink-0" />
+                      {duplicates.length === 1 ? 'This may already be shared' : `${duplicates.length} similar files are already shared`}:{' '}
+                      {dupCode} {year} {docTypeLabel(docType).toLowerCase()}
+                    </p>
+                    <ul className="mt-2 space-y-1.5 pl-7 text-sm">
+                      {duplicates.slice(0, 3).map((f) => (
+                        <li key={f.id} className="flex flex-wrap items-center gap-x-2">
+                          <span className="font-bold">“{f.title}”</span>
+                          <span className="text-muted">
+                            {f.ownerId === me.data?.id
+                              ? `you uploaded it${f.visibility === 'PRIVATE' ? ' (private)' : ''}`
+                              : `shared by ${f.ownerName}`}
+                          </span>
+                          <a
+                            href={`/files/${f.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`inline-flex items-center gap-1 ${ui.link}`}
+                          >
+                            Open in a new tab
+                            <ArrowRightIcon className="h-3.5 w-3.5" />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 pl-7 text-sm text-muted">
+                      If yours is different, like another set or a clearer scan, you can still upload it.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </Section>
