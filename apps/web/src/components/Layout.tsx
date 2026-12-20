@@ -14,7 +14,8 @@ import { ui } from '../ui';
 // Achievements from Tools).
 const links: { to: string; label: string; end?: boolean; alsoFor?: string[] }[] = [
   { to: '/', label: 'Home', end: true },
-  { to: '/library', label: 'Library', alsoFor: ['/files', '/courses'] },
+  { to: '/library', label: 'Library', alsoFor: ['/files'] },
+  { to: '/courses', label: 'Courses' },
   { to: '/crunch', label: 'Exam Crunch' },
   { to: '/revise', label: 'Revise' },
   { to: '/discuss', label: 'Discussions' },
@@ -62,7 +63,7 @@ export default function Layout() {
                           end={l.end}
                           data-active={under ? 'true' : undefined}
                           className={({ isActive }) =>
-                            `flex min-h-10 items-center justify-center rounded-full px-3 text-[13px] font-bold whitespace-nowrap transition-colors sm:px-4 sm:text-sm ${ui.focus} ${
+                            `flex min-h-10 items-center justify-center rounded-full px-3 text-[13px] font-bold whitespace-nowrap transition-colors sm:px-4 sm:text-sm xl:px-3 ${ui.focus} ${
                               isActive || under ? 'bg-ink text-white' : 'text-ink hover:bg-white'
                             }`
                           }

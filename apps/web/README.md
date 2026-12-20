@@ -224,6 +224,16 @@ Each step is one commit, so `git log` shows the same story.
     - Announcements may name a course (optional; empty means the whole college), so a teacher can post
       to one course.
     - Fix: on phones the Library's year and sort boxes stack, so "Sort: Most downloaded" is no longer cut off.
+23. **Courses in the menu** (Home, Library, **Courses**, Exam Crunch, Revise, Discussions, Tools, My files):
+    - `/courses` lists every course at the student's college: subject colour, code with programme and
+      year, name, teacher, file and discussion counts, and "End-sem in 5 days" when an exam is coming
+      (those come first). Search by code, name or teacher; **My year** shows only courses for the
+      programme and year set in Profile.
+    - Each card opens the course page, which now highlights Courses in the menu and goes back to Courses.
+    - Courses come from `listCourses` in `src/api/courses.ts` (later `GET /api/courses`): the courses on
+      record plus any course code that has files.
+    - With eight menu items, the items are a little narrower from 1280 px up so the menu, Upload and your
+      initials still fit on one row.
 
 ## Connecting the real backend
 

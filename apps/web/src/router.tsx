@@ -15,6 +15,7 @@ import DiscussionsPage from './features/discussions/DiscussionsPage';
 import NewThreadPage from './features/discussions/NewThreadPage';
 import ThreadPage from './features/discussions/ThreadPage';
 import CoursePage from './pages/Course';
+import Courses from './pages/Courses';
 import NotFound from './pages/NotFound';
 import RouteError from './pages/RouteError';
 
@@ -37,6 +38,7 @@ export const router = createBrowserRouter([
       { path: 'mine', Component: MyFiles },
       { path: 'upload', Component: Upload },
       { path: 'files/:id', Component: FileDetail },
+      { path: 'courses', Component: Courses },
       { path: 'courses/:code', Component: CoursePage },
       { path: 'profile', Component: Profile },
       { path: '*', Component: NotFound },
