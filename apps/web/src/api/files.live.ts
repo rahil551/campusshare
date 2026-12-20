@@ -1,9 +1,11 @@
 // Real calls to the BFF for files.
 
 export type FileType = 'NOTES' | 'PAST_PAPER';
-export type Visibility = 'PRIVATE' | 'PUBLIC';
+export type Visibility = 'PRIVATE' | 'FACULTY' | 'PUBLIC';
+export type LiveProgramme = 'BTECH' | 'MTECH' | 'PHD';
 
 export type LiveFile = {
+  ownerId: string;
   id: string;
   title: string;
   subject: string;
@@ -15,6 +17,8 @@ export type LiveFile = {
   sizeBytes: number;
   mimeType: string;
   visibility: Visibility;
+  audienceProgrammes: LiveProgramme[];
+  audienceYear: number | null;
   status: 'PENDING' | 'READY';
   createdAt: string;
 };
@@ -29,6 +33,8 @@ export type UploadFields = {
   year: number;
   type: FileType;
   visibility: Visibility;
+  audienceProgrammes: LiveProgramme[];
+  audienceYear: number | null;
 };
 
 export const ALLOWED_TYPES = [
@@ -118,7 +124,7 @@ export const liveFiles = {
 
   update: (
     id: string,
-    changes: Partial<Pick<LiveFile, 'title' | 'subject' | 'courseCode' | 'year' | 'type' | 'visibility'>>,
+    changes: Partial<Pick<LiveFile, 'title' | 'subject' | 'courseCode' | 'year' | 'type' | 'visibility' | 'audienceProgrammes' | 'audienceYear'>>,
   ) =>
     request<LiveFile>(`/api/files/${encodeURIComponent(id)}`, {
       method: 'PATCH',

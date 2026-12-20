@@ -1,5 +1,6 @@
 import type { Programme } from './types';
 
+// Suggestions for the Library filter. On upload, the subject is typed freely.
 export const SUBJECTS = [
   'Computer Networks',
   'Data Structures',
@@ -8,7 +9,8 @@ export const SUBJECTS = [
   'Operating Systems',
 ];
 
-export const YEARS = [2026, 2025, 2024, 2023];
+// Year of study a file is for (1st to 4th year).
+export const YEARS = [1, 2, 3, 4];
 
 // years: how many years the programme lasts (the year-of-study choices).
 export const PROGRAMMES: { value: Programme; label: string; years: number }[] = [

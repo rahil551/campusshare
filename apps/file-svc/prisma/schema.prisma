@@ -9,7 +9,14 @@ datasource db {
 
 enum Visibility {
   PRIVATE
+  FACULTY
   PUBLIC
+}
+
+enum Programme {
+  BTECH
+  MTECH
+  PHD
 }
 
 enum FileStatus {
@@ -41,7 +48,8 @@ model File {
   downloads    Download[]
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
-
+  audienceProgrammes Programme[] @default([])
+  audienceYear       Int?
   @@index([ownerId, createdAt])
   @@index([collegeId, visibility, status, createdAt])
 }

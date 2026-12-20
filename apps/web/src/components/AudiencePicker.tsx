@@ -8,11 +8,16 @@ import { ui } from '../ui';
 import Select from './Select';
 import { CapIcon, CheckIcon, EyeIcon, LockIcon, UsersIcon } from './icons';
 
-type Mode = 'PRIVATE' | 'ALL' | 'PROGRAMMES';
+type Mode = 'PRIVATE' | 'FACULTY' | 'ALL' | 'PROGRAMMES';
 
-function modes(collegeName: string): { value: Mode; label: string; hint: string; Icon: ComponentType<{ className?: string }> }[] {
+type ModeOption = { value: Mode; label: string; hint: string; Icon: ComponentType<{ className?: string }> };
+
+function modes(collegeName: string, allowFaculty: boolean): ModeOption[] {
   return [
     { value: 'PRIVATE', label: 'Only me', hint: 'Private. Nobody else can find or open it.', Icon: LockIcon },
+    ...(allowFaculty
+      ? [{ value: 'FACULTY' as const, label: 'Faculty only', hint: `Faculty and staff at ${collegeName}. Students can't see it.`, Icon: LockIcon }]
+      : []),
     { value: 'ALL', label: 'All students', hint: `Everyone at ${collegeName}.`, Icon: UsersIcon },
     { value: 'PROGRAMMES', label: 'Selected programmes', hint: 'B.Tech, M.Tech, PhD, or any mix.', Icon: CapIcon },
   ];
@@ -20,6 +25,7 @@ function modes(collegeName: string): { value: Mode; label: string; hint: string;
 
 function modeOf({ visibility, audience }: Access): Mode {
   if (visibility === 'PRIVATE') return 'PRIVATE';
+  if (visibility === 'FACULTY') return 'FACULTY';
   return audience.programmes.length ? 'PROGRAMMES' : 'ALL';
 }
 
@@ -32,21 +38,25 @@ export default function AudiencePicker({
   value,
   onChange,
   hideLegend = false,
+  allowFaculty = false,
 }: {
   value: Access;
   onChange: (next: Access) => void;
   // When the surrounding section already shows "Who can see it?" as a heading.
   hideLegend?: boolean;
+  // Faculty, staff and admins can also share with "faculty only".
+  allowFaculty?: boolean;
 }) {
   const id = useId();
   const collegeName = useCollegeName();
   const mode = modeOf(value);
+  const options = modes(collegeName, allowFaculty);
   const { programmes, yearOfStudy } = value.audience;
   const maxYear = maxYearOfStudy(programmes);
 
   function chooseMode(next: Mode) {
-    if (next === 'PRIVATE') {
-      onChange({ visibility: 'PRIVATE', audience: EVERYONE });
+    if (next === 'PRIVATE' || next === 'FACULTY') {
+      onChange({ visibility: next, audience: EVERYONE });
       return;
     }
     // Switching to "Selected programmes" starts with B.Tech ticked, so the list is never empty.
@@ -74,8 +84,8 @@ export default function AudiencePicker({
     <fieldset className="space-y-4">
       <legend className={hideLegend ? 'sr-only' : `mb-3 ${ui.label}`}>Who can see it?</legend>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {modes(collegeName).map(({ value: v, label, hint, Icon }) => {
+      <div className={`grid gap-3 ${options.length === 4 ? 'sm:grid-cols-2 xl:grid-cols-4' : 'sm:grid-cols-3'}`}>
+        {options.map(({ value: v, label, hint, Icon }) => {
           const selected = mode === v;
           return (
             <label
@@ -137,7 +147,7 @@ export default function AudiencePicker({
         </fieldset>
       )}
 
-      {mode !== 'PRIVATE' && (
+      {(mode === 'ALL' || mode === 'PROGRAMMES') && (
         <div className="space-y-1.5">
           <label htmlFor={`${id}-year`} className={ui.label}>Year of study</label>
           <Select

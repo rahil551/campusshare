@@ -42,9 +42,10 @@ function joinLabels(labels: string[]): string {
   return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
 }
 
-// Short label for chips: "Private", "All students", "B.Tech + M.Tech", "2nd year", "PhD · 2nd year".
+// Short label for chips: "Private", "Faculty only", "All students", "B.Tech + M.Tech", "PhD · 2nd year".
 export function accessChipLabel({ visibility, audience }: Access): string {
   if (visibility === 'PRIVATE') return 'Private';
+  if (visibility === 'FACULTY') return 'Faculty only';
   const parts = [
     audience.programmes.length ? sortProgrammes(audience.programmes).map(programmeLabel).join(' + ') : null,
     audience.yearOfStudy ? `${ordinal(audience.yearOfStudy)} year` : null,
@@ -52,9 +53,10 @@ export function accessChipLabel({ visibility, audience }: Access): string {
   return parts.length ? parts.join(' · ') : 'All students';
 }
 
-// Sentence for summaries: "Only you", "All students at Example University", "2nd-year B.Tech and M.Tech students".
+// Sentence for summaries: "Only you", "Faculty and staff at ...", "All students at ...", "2nd-year B.Tech students".
 export function describeAccess({ visibility, audience }: Access, collegeName: string): string {
   if (visibility === 'PRIVATE') return 'Only you';
+  if (visibility === 'FACULTY') return `Faculty and staff at ${collegeName}`;
   const programmes = sortProgrammes(audience.programmes);
   const year = audience.yearOfStudy ? `${ordinal(audience.yearOfStudy)}-year ` : '';
   if (!programmes.length && !year) return `All students at ${collegeName}`;
@@ -63,13 +65,13 @@ export function describeAccess({ visibility, audience }: Access, collegeName: st
   return `${year}${joinLabels(programmes.map(programmeLabel))} students`;
 }
 
-// The rule: owners always see their files; others see PUBLIC, READY files
-// whose audience includes their programme and matches their year of study.
+// Same rule as file-svc, for screens that filter locally: owners always see their files;
+// students see PUBLIC, READY files whose audience includes their programme and year.
+// (Faculty-only files never reach students: the server doesn't send them.)
 export function canSee(file: FileItem, viewer: Pick<Profile, 'id' | 'programme' | 'semester'>): boolean {
   if (file.ownerId === viewer.id) return true;
   if (file.visibility !== 'PUBLIC' || file.status !== 'READY') return false;
   const { programmes, yearOfStudy: year } = file.audience;
-  // A student who hasn't set their programme or semester can't match a limited audience.
   if (programmes.length && (!viewer.programme || !programmes.includes(viewer.programme))) return false;
   if (year && (viewer.semester === null || year !== yearOfStudy(viewer.semester))) return false;
   return true;

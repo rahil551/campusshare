@@ -4,7 +4,7 @@ import { requireSessionId } from '../auth/session-id.js';
 import { pick, type ServiceClient } from '../common/service-client.js';
 import { USER_SVC } from './user-svc.token.js';
 
-const PROFILE_FIELDS = ['displayName', 'department', 'branch', 'programme', 'semester'] as const;
+const PROFILE_FIELDS = ['displayName', 'department', 'programme', 'semester', 'designation', 'courses'] as const;
 
 @Controller('api/profile')
 export class ProfileController {

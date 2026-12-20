@@ -12,13 +12,20 @@ export const EXTENSIONS = {
 
 type MimeType = keyof typeof EXTENSIONS;
 
+export const PROGRAMMES = ['BTECH', 'MTECH', 'PHD'] as const;
+export type Programme = (typeof PROGRAMMES)[number];
+
 const title = z.string().trim().min(1).max(200);
 const subject = z.string().trim().min(1).max(100);
 const courseCode = z.string().trim().min(1).max(20);
-const year = z.number().int().min(2000).max(2100);
+// Year of study the material is for: 1st to 4th year.
+const year = z.number().int().min(1).max(4);
 const fileType = z.enum(['NOTES', 'PAST_PAPER']);
-const visibility = z.enum(['PRIVATE', 'PUBLIC']);
-
+// FACULTY: only faculty, staff and admins of the college (and the owner).
+const visibility = z.enum(['PRIVATE', 'FACULTY', 'PUBLIC']);
+// Who a PUBLIC file is for. Empty list / null = any programme / any year.
+const audienceProgrammes = z.array(z.enum(PROGRAMMES)).max(PROGRAMMES.length);
+const audienceYear = z.number().int().min(1).max(5).nullable();
 export const createFileSchema = z.object({
   title,
   subject,
@@ -30,6 +37,8 @@ export const createFileSchema = z.object({
   mimeType: z.enum(Object.keys(EXTENSIONS) as [MimeType, ...MimeType[]]),
   visibility: visibility.default('PRIVATE'),
   type: fileType.default('NOTES'),
+  audienceProgrammes: audienceProgrammes.default([]),
+  audienceYear: audienceYear.default(null),
 });
 
 export const updateFileSchema = z
@@ -40,6 +49,8 @@ export const updateFileSchema = z
     year: year.optional(),
     type: fileType.optional(),
     visibility: visibility.optional(),
+    audienceProgrammes: audienceProgrammes.optional(),
+    audienceYear: audienceYear.optional(),
   })
   .strict()
   .refine((input) => Object.keys(input).length > 0, { message: 'Nothing to update' });
@@ -47,7 +58,7 @@ export const updateFileSchema = z
 export const listPublicSchema = z.object({
   courseCode: courseCode.optional(),
   subject: subject.optional(),
-  year: z.coerce.number().int().min(2000).max(2100).optional(),
+  year: z.coerce.number().int().min(1).max(4).optional(),
   type: fileType.optional(),
 });
 

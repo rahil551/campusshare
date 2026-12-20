@@ -9,6 +9,8 @@ type ProfileRow = {
   department: string;
   programme: string | null;
   semester: number | null;
+  designation: string | null;
+  courses: string[];
 };
 
 const toDto = (p: ProfileRow) => ({
@@ -17,6 +19,8 @@ const toDto = (p: ProfileRow) => ({
   department: p.department,
   programme: p.programme,
   semester: p.semester,
+  designation: p.designation,
+  courses: p.courses,
 });
 
 @Injectable()
@@ -41,11 +45,15 @@ export class ProfilesService {
   }
 
   async update(user: AuthUser, dto: UpdateProfileDto) {
+    const student = user.role === 'STUDENT';
+    // Students have a programme and semester; everyone else a designation and the courses they teach.
     const data = {
       displayName: dto.displayName.trim(),
       department: dto.department.trim(),
-      programme: dto.programme ?? null,
-      semester: dto.semester ?? null,
+      programme: student ? (dto.programme ?? null) : null,
+      semester: student ? (dto.semester ?? null) : null,
+      designation: student ? null : dto.designation?.trim() || null,
+      courses: student ? [] : [...new Set((dto.courses ?? []).map((c) => c.trim().toUpperCase()))],
     };
     const p = await this.prisma.profile.upsert({
       where: { accountId: user.id },
@@ -59,8 +67,8 @@ export class ProfilesService {
   async batch(user: AuthUser, ids: string[]) {
     const rows = await this.prisma.profile.findMany({
       where: { collegeId: user.collegeId, accountId: { in: [...new Set(ids)] } },
-      select: { accountId: true, displayName: true, branch: true },
+      select: { accountId: true, displayName: true, department: true },
     });
-    return rows.map((r) => ({ id: r.accountId, name: r.displayName, branch: r.branch }));
+    return rows.map((r) => ({ id: r.accountId, name: r.displayName, branch: r.department || null }));
   }
 }
