@@ -7,7 +7,6 @@ type ProfileRow = {
   accountId: string;
   displayName: string;
   department: string;
-  branch: string | null;
   programme: string | null;
   semester: number | null;
 };
@@ -16,7 +15,6 @@ const toDto = (p: ProfileRow) => ({
   id: p.accountId,
   displayName: p.displayName,
   department: p.department,
-  branch: p.branch,
   programme: p.programme,
   semester: p.semester,
 });
@@ -46,7 +44,6 @@ export class ProfilesService {
     const data = {
       displayName: dto.displayName.trim(),
       department: dto.department.trim(),
-      branch: dto.branch?.trim() || null,
       programme: dto.programme ?? null,
       semester: dto.semester ?? null,
     };
