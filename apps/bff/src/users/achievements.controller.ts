@@ -45,7 +45,7 @@ export class AchievementsController {
   async create(@Req() req: Request, @Body() body: unknown) {
     const sid = requireSessionId(req);
     const userId = await this.sessions.userId(sid);
-    await this.rateLimit.hit(`achievement:day:${userId}`, 10, 86_400);
+    await this.rateLimit.hit(`achievement:day:${userId}`, 5, 86_400);
     return this.users.call(sid, 'POST', '/achievements', pick(body, CREATE_FIELDS));
   }
 
