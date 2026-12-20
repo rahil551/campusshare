@@ -7,7 +7,8 @@ Right now the app runs on **mock data** (fake files and a fake user kept in memo
 so you can click through every screen without the backend running.
 Sign in with any password and an email at one of the two demo colleges, `@nitm.ac.in` (NIT Meghalaya)
 or `@example.edu` (Example University), or press **Continue with Google**. Each college only sees
-its own files.
+its own files. To try the teacher side of Discussions (deleting any post, a Teacher
+badge), sign in as `teacher@` at either domain, e.g. `teacher@example.edu`.
 
 ## How to start
 

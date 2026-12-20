@@ -1,7 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GOOGLE_LOGIN_URL, isEmail, signInWithEmail, SignInError, startGoogleLogin } from '../api/auth';
+import {
+  GOOGLE_LOGIN_URL,
+  isEmail,
+  requestEmailCode,
+  signInWithEmail,
+  SignInError,
+  startGoogleLogin,
+  verifyEmailCode,
+} from '../api/auth';
 import { getMe } from '../api/me';
 import { LIVE } from '../api/mode';
 import Logo from '../components/Logo';
@@ -85,7 +93,9 @@ export default function Login() {
 
           <h1 className="mt-10 text-[34px] leading-tight font-extrabold tracking-tight lg:mt-0">Welcome back</h1>
           <p className="mt-2 text-muted">
-            {LIVE ? 'Use your college Google account.' : 'Sign in with your college account.'}
+            {LIVE
+              ? 'Use your college Google account, or get a sign-in code by email.'
+              : 'Sign in with your college account.'}
           </p>
 
           {(redirectError || failure) && (
@@ -98,7 +108,7 @@ export default function Login() {
             </div>
           )}
 
-          {/* Email + password exists only in mock mode: the backend has no password sign-in yet. */}
+          {/* Email + password exists only in mock mode: the backend has no password sign-in. */}
           {!LIVE && (
           <>
           <form
@@ -171,11 +181,21 @@ export default function Login() {
           )}
 
           {LIVE ? (
-            // A real link, never fetch: Google sign-in needs a full-page redirect.
-            <a href={GOOGLE_LOGIN_URL} className={`${ui.primary} mt-8 w-full`}>
-              <GoogleMark />
-              Continue with Google
-            </a>
+            <>
+              {/* A real link, never fetch: Google sign-in needs a full-page redirect. */}
+              <a href={GOOGLE_LOGIN_URL} className={`${ui.primary} mt-8 w-full`}>
+                <GoogleMark />
+                Continue with Google
+              </a>
+
+              <div className="my-7 flex items-center gap-4 text-sm font-medium text-muted" aria-hidden="true">
+                <span className="h-[1.5px] flex-1 bg-ink/15" />
+                or use your college email
+                <span className="h-[1.5px] flex-1 bg-ink/15" />
+              </div>
+
+              <EmailCodeSignIn onSignedIn={enterApp} />
+            </>
           ) : (
             <button
               type="button"
@@ -190,6 +210,146 @@ export default function Login() {
         </div>
       </main>
     </div>
+  );
+}
+
+// Sign-in for colleges without Google: we email a 6-digit code to the college address.
+function EmailCodeSignIn({ onSignedIn }: { onSignedIn: () => void }) {
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [error, setError] = useState('');
+  const [resendIn, setResendIn] = useState(0);
+
+  // Countdown for the "Resend code" button (the server allows one code a minute)
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
+
+  const send = useMutation({
+    mutationFn: (address: string) => requestEmailCode(address),
+    onSuccess: () => {
+      setStep('code');
+      setCode('');
+      setError('');
+      setResendIn(60);
+    },
+    onError: (e) => setError((e as Error).message),
+  });
+
+  const verify = useMutation({
+    mutationFn: (vars: { email: string; code: string }) => verifyEmailCode(vars.email, vars.code),
+    onSuccess: onSignedIn,
+    onError: (e) => setError((e as Error).message),
+  });
+
+  const busy = send.isPending || verify.isPending;
+
+  function submitEmail() {
+    const address = email.trim();
+    if (!address) return setError('Enter your college email.');
+    if (!isEmail(address)) return setError('Enter a full email address.');
+    setError('');
+    send.mutate(address);
+  }
+
+  function submitCode() {
+    if (!/^\d{6}$/.test(code)) return setError('Enter the 6-digit code from the email.');
+    setError('');
+    verify.mutate({ email: email.trim(), code });
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (step === 'email') submitEmail();
+        else submitCode();
+      }}
+    >
+      <fieldset disabled={busy} className="space-y-5">
+        {step === 'email' ? (
+          <div className="space-y-1.5">
+            <label htmlFor="code-email" className={ui.label}>College email</label>
+            <input
+              id="code-email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              aria-invalid={!!error}
+              aria-describedby="code-error"
+              className={ui.input}
+            />
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <p className="text-sm text-muted">
+              We sent a 6-digit code to <strong className="text-ink">{email.trim()}</strong>. It expires in 10 minutes.
+            </p>
+            <label htmlFor="code-input" className={ui.label}>Code</label>
+            <input
+              id="code-input"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              autoFocus
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              aria-invalid={!!error}
+              aria-describedby="code-error"
+              className={`${ui.input} tracking-[0.4em]`}
+            />
+          </div>
+        )}
+
+        {error && (
+          <p id="code-error" role="alert" className={ui.error}>
+            {error}
+          </p>
+        )}
+
+        <button type="submit" className={`${ui.outline} w-full`}>
+          {step === 'email'
+            ? send.isPending
+              ? 'Sending…'
+              : 'Email me a code'
+            : verify.isPending
+              ? 'Checking…'
+              : 'Sign in'}
+        </button>
+
+        {step === 'code' && (
+          <div className="flex justify-between text-sm font-bold">
+            <button
+              type="button"
+              onClick={() => send.mutate(email.trim())}
+              disabled={resendIn > 0}
+              className={`underline disabled:text-muted disabled:no-underline ${ui.focus}`}
+            >
+              {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend code'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStep('email');
+                setCode('');
+                setError('');
+              }}
+              className={`underline ${ui.focus}`}
+            >
+              Use a different email
+            </button>
+          </div>
+        )}
+      </fieldset>
+    </form>
   );
 }
 
