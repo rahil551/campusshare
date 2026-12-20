@@ -35,7 +35,6 @@ model Profile {
   collegeId    String        @db.Uuid
   displayName  String        @db.VarChar(60)
   department   String        @default("") @db.VarChar(80)
-  branch       String?       @db.VarChar(80)
   programme    Programme?
   semester     Int?
   updatedAt    DateTime      @updatedAt
