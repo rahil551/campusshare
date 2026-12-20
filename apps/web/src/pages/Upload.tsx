@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { DragEvent, ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isPastPaper, listMyFiles, listPublicFiles, uploadFile } from '../api/files';
 import type { NewFileInput } from '../api/files';
@@ -57,11 +57,14 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 export default function Upload() {
+  const [params] = useSearchParams();
+  const initialCode = params.get('course') ?? '';
+  const initialSubject = params.get('subject') ?? '';
   const [file, setFile] = useState<File | null>(null);
   const [docType, setDocType] = useState<DocType | ''>('');
   const [title, setTitle] = useState('');
-  const [subject, setSubject] = useState('');
-  const [courseCode, setCourseCode] = useState('');
+  const [subject, setSubject] = useState(SUBJECTS.includes(initialSubject) ? initialSubject : '');
+  const [courseCode, setCourseCode] = useState(COURSE_CODE.test(initialCode) ? initialCode : '');
   const [year, setYear] = useState('');
   const [access, setAccess] = useState<Access>(PRIVATE);
   const [errors, setErrors] = useState<Errors>({});

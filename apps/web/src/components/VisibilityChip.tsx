@@ -14,9 +14,9 @@ export default function VisibilityChip({ access }: { access: Access }) {
   const Icon = isPrivate ? LockIcon : restricted ? CapIcon : UsersIcon;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border-[1.5px] px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${style}`}
+      className={`inline-flex items-center gap-1.5 rounded-2xl border-[1.5px] px-2.5 py-0.5 text-xs font-bold max-w-full whitespace-normal ${style}`}
     >
-      <Icon className="h-3.5 w-3.5" />
+      <Icon className="h-3.5 w-3.5 shrink-0" />
       {accessChipLabel(access)}
     </span>
   );

@@ -118,8 +118,9 @@ Each step is one commit, so `git log` shows the same story.
 14. **Several programmes at once**: "Who can see it?" is now three radio buttons:
     **Only me**, **All students**, **Selected programmes**. With Selected programmes you tick
     any mix of **B.Tech**, **M.Tech** and **PhD** (e.g. B.Tech + M.Tech, or only PhD); at least one
-    stays ticked. The year-of-study list grows to the longest programme you ticked.
-    In code, an audience is now `{ programmes: Programme[], yearOfStudy }` (empty list = everyone).
+    stays ticked. Each programme has its own year selector, so one upload can reach
+    B.Tech 4th year, M.Tech 1st year and PhD 2nd year. All years applies only to that programme.
+    The optional `yearsByProgramme` map overrides the shared `yearOfStudy` for each selected programme.
 
 15. **New design for the whole app**, using the same look as the team's Achievements spec:
     - **Font:** Schibsted Grotesk, self-hosted in `public/fonts` (see step 16).
@@ -278,7 +279,7 @@ and no real sign-in. What exists on `dev` and what's missing:
 file-svc doesn't know about them yet. Its create schema silently drops fields it doesn't know,
 so a file meant for "2nd-year B.Tech" would be saved as public to **everyone**. Before connecting
 Upload to the real backend, file-svc needs `audienceProgrammes` (a list: BTECH, MTECH, PHD; empty
-means all) and `audienceYear` on `File`, and
+means all), a shared year and per-programme year overrides on `File`, and
 must filter `/files/public`, `/files/:id`, `/files/:id/download` and `/files/crunch` by the
 viewer's programme and year (the same rule as `canSee` in `src/audience.ts`). Until then, only
 offer **Only me** and **All students** in live mode.

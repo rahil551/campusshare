@@ -1,3 +1,4 @@
+import { isTeacher } from '../roles';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -81,6 +82,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
     });
   }
 
+  const teaching = isTeacher(profile.role);
   const role = profile.role.charAt(0) + profile.role.slice(1).toLowerCase();
 
   return (
@@ -100,7 +102,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             <p className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
               <span className="rounded-full bg-white px-3 py-1 text-ink">{role}</span>
               <span className="rounded-full bg-emerald px-3 py-1 text-emerald-ink">
-                {profile.programme && profile.semester
+                {teaching ? profile.department || 'Department not set' : profile.programme && profile.semester
                   ? `${programmeLabel(profile.programme)} · ${ordinal(yearOfStudy(profile.semester))} year`
                   : 'Programme not set'}
               </span>
@@ -146,6 +148,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
                 />
               </div>
 
+              {!teaching && <>
               <div className="space-y-1.5">
                 <label htmlFor="programme" className={ui.label}>Programme</label>
                 <Select
@@ -183,13 +186,14 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
                   {semester ? `That's ${ordinal(yearOfStudy(Number(semester)))} year` : 'Pick your current semester'}
                 </p>
               </div>
+              </>}
             </div>
 
-            <p className="flex items-start gap-3 rounded-[20px] bg-mist p-4 text-sm">
+            {!teaching && <p className="flex items-start gap-3 rounded-[20px] bg-mist p-4 text-sm">
               <CapIcon className="mt-px h-5 w-5 shrink-0" />
               Your programme and year decide which shared files you see. Some files are only for,
               say, 2nd-year B.Tech students.
-            </p>
+            </p>}
 
             <div className="flex flex-wrap items-center gap-4">
               <button type="submit" className={ui.primary}>

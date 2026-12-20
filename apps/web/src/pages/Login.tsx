@@ -8,6 +8,7 @@ import {
   signInWithEmail,
   SignInError,
   startGoogleLogin,
+  startFacultyDemo,
   verifyEmailCode,
 } from '../api/auth';
 import { getMe } from '../api/me';
@@ -170,6 +171,17 @@ export default function Login() {
               </button>
             </fieldset>
           </form>
+          <button
+            type="button"
+            disabled={busy}
+            className={`${ui.outline} mt-3 w-full`}
+            onClick={() => {
+              startFacultyDemo();
+              enterApp();
+            }}
+          >
+            Try faculty demo
+          </button>
 
           <div className="my-7 flex items-center gap-4 text-sm font-medium text-muted" aria-hidden="true">
             <span className="h-[1.5px] flex-1 bg-ink/15" />

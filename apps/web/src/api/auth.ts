@@ -1,5 +1,5 @@
 // Signing in. Mock for now; later the BFF.
-import { findMockCollege, mockProfile, mockSession } from './mock';
+import { findMockCollege, mockProfile, mockTeacher, mockSession } from './mock';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -39,6 +39,10 @@ export const GOOGLE_LOGIN_URL = '/auth/login';
 export function startGoogleLogin(enterApp: () => void): void {
   mockSession.start(mockProfile.email);
   enterApp();
+}
+
+export function startFacultyDemo() {
+  mockSession.start(mockTeacher.email);
 }
 
 async function emailErrorMessage(res: Response): Promise<string> {

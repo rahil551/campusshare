@@ -1,3 +1,4 @@
+import { isTeacher } from '../roles';
 import { useEffect, useRef } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -25,6 +26,8 @@ const links: { to: string; label: string; end?: boolean; alsoFor?: string[] }[] 
 
 export default function Layout() {
   const me = useQuery({ queryKey: ['me'], queryFn: getMe });
+  const teaching = isTeacher(me.data?.role);
+  const navigation = teaching ? links.filter((l) => l.to !== '/revise' && l.to !== '/crunch') : links;
   const online = useOnline();
   const { pathname } = useLocation();
   const navRef = useRef<HTMLElement>(null);
@@ -54,7 +57,7 @@ export default function Layout() {
                 className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 pb-0.5 xl:order-none xl:mx-0 xl:w-auto xl:px-0"
               >
                 <ul className="flex min-w-full gap-1 rounded-full bg-mist p-1 xl:min-w-0">
-                  {links.map((l) => {
+                  {navigation.map((l) => {
                     const under = l.alsoFor?.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ?? false;
                     return (
                       <li key={l.to} className="flex-1 xl:flex-none">
@@ -68,7 +71,7 @@ export default function Layout() {
                             }`
                           }
                         >
-                          {l.label}
+                          {teaching && l.to === '/' ? 'Teaching' : l.label}
                         </NavLink>
                       </li>
                     );

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CourseError, EXAM_NOTES_MAX, EXAM_ROOM_MAX, getCourse, setCourseExam } from '../api/courses';
 import { listCourseFiles } from '../api/files';
@@ -47,7 +47,11 @@ function examWhen(exam: CourseExam): string {
 export default function CoursePage() {
   const { code = '' } = useParams();
   const wanted = code.toUpperCase();
-  const [tab, setTab] = useState<Tab>('files');
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find((item) => item.value === params.get('tab'))?.value ?? 'files';
+  function setTab(next: Tab) {
+    setParams({ tab: next }, { replace: true, preventScrollReset: true });
+  }
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ files: null, discussions: null, announcements: null, exam: null });
 
   const course = useQuery({ queryKey: ['courses', wanted], queryFn: () => getCourse(wanted) });

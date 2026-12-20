@@ -2,7 +2,7 @@ import { useId } from 'react';
 import type { ComponentType } from 'react';
 import { PROGRAMMES } from '../constants';
 import { useCollegeName } from '../college';
-import { describeAccess, EVERYONE, maxYearOfStudy, ordinal, sortProgrammes } from '../audience';
+import { describeAccess, EVERYONE, maxYearOfStudy, ordinal, programmeYear, sortProgrammes } from '../audience';
 import type { Access, Programme } from '../types';
 import { ui } from '../ui';
 import Select from './Select';
@@ -14,18 +14,13 @@ function modes(collegeName: string): { value: Mode; label: string; hint: string;
   return [
     { value: 'PRIVATE', label: 'Only me', hint: 'Private. Nobody else can find or open it.', Icon: LockIcon },
     { value: 'ALL', label: 'All students', hint: `Everyone at ${collegeName}.`, Icon: UsersIcon },
-    { value: 'PROGRAMMES', label: 'Selected programmes', hint: 'B.Tech, M.Tech, PhD, or any mix.', Icon: CapIcon },
+    { value: 'PROGRAMMES', label: 'Selected programmes', hint: 'Choose a different year for each programme.', Icon: CapIcon },
   ];
 }
 
 function modeOf({ visibility, audience }: Access): Mode {
   if (visibility === 'PRIVATE') return 'PRIVATE';
   return audience.programmes.length ? 'PROGRAMMES' : 'ALL';
-}
-
-// Keep the chosen year only if one of the programmes has it (M.Tech has no 3rd year).
-function fitYear(year: number | null, programmes: Programme[]): number | null {
-  return year !== null && year <= maxYearOfStudy(programmes) ? year : null;
 }
 
 export default function AudiencePicker({
@@ -42,32 +37,30 @@ export default function AudiencePicker({
   const collegeName = useCollegeName();
   const mode = modeOf(value);
   const { programmes, yearOfStudy } = value.audience;
-  const maxYear = maxYearOfStudy(programmes);
 
   function chooseMode(next: Mode) {
-    if (next === 'PRIVATE') {
-      onChange({ visibility: 'PRIVATE', audience: EVERYONE });
+    if (next === 'PROGRAMMES') {
+      const first = PROGRAMMES.find((p) => p.years >= (yearOfStudy ?? 1)) ?? PROGRAMMES[0];
+      onChange({ visibility: 'PUBLIC', audience: { programmes: [first.value], yearOfStudy } });
       return;
     }
-    // Switching to "Selected programmes" starts with B.Tech ticked, so the list is never empty.
-    const nextProgrammes: Programme[] = next === 'ALL' ? [] : programmes.length ? programmes : ['BTECH'];
-    const year = value.visibility === 'PUBLIC' ? yearOfStudy : null;
-    onChange({
-      visibility: 'PUBLIC',
-      audience: { programmes: nextProgrammes, yearOfStudy: fitYear(year, nextProgrammes) },
-    });
+    onChange({ visibility: next === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC', audience: EVERYONE });
+  }
+
+  function updateProgrammes(next: Programme[], changed?: Programme, year: number | null = null) {
+    if (!next.length) return;
+    const yearsByProgramme = Object.fromEntries(next.map((p) => [
+      p, p === changed ? year : programmeYear(value.audience, p),
+    ]));
+    onChange({ visibility: 'PUBLIC', audience: { programmes: next, yearOfStudy: null, yearsByProgramme } });
   }
 
   function toggleProgramme(programme: Programme) {
-    const next = programmes.includes(programme)
-      ? programmes.filter((p) => p !== programme)
-      : sortProgrammes([...programmes, programme]);
-    if (next.length === 0) return; // at least one stays ticked; the last box is disabled anyway
-    onChange({ visibility: 'PUBLIC', audience: { programmes: next, yearOfStudy: fitYear(yearOfStudy, next) } });
-  }
-
-  function chooseYear(raw: string) {
-    onChange({ visibility: 'PUBLIC', audience: { programmes, yearOfStudy: raw ? Number(raw) : null } });
+    if (programmes.includes(programme)) {
+      updateProgrammes(programmes.filter((p) => p !== programme));
+    } else {
+      updateProgrammes(sortProgrammes([...programmes, programme]), programme);
+    }
   }
 
   return (
@@ -133,29 +126,43 @@ export default function AudiencePicker({
               );
             })}
           </div>
-          <p className={`mt-2 ${ui.hint}`}>Tick one or more. At least one stays ticked.</p>
+          <p className={`mt-2 ${ui.hint}`}>Select one or more programmes, then choose each year below.</p>
         </fieldset>
       )}
 
       {mode !== 'PRIVATE' && (
-        <div className="space-y-1.5">
-          <label htmlFor={`${id}-year`} className={ui.label}>Year of study</label>
-          <Select
-            id={`${id}-year`}
-            value={yearOfStudy ?? ''}
-            onChange={(e) => chooseYear(e.target.value)}
-            className="sm:w-60"
-          >
-            <option value="">All years</option>
-            {Array.from({ length: maxYear }, (_, i) => i + 1).map((y) => (
-              <option key={y} value={y}>{ordinal(y)} year</option>
-            ))}
-          </Select>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(mode === 'ALL' ? [null] : sortProgrammes(programmes)).map((programme) => {
+            const config = PROGRAMMES.find((p) => p.value === programme);
+            const fieldId = `${id}-year-${programme ?? 'all'}`;
+            const year = programme ? programmeYear(value.audience, programme) : yearOfStudy;
+            return (
+              <div key={fieldId} className="space-y-1.5">
+                <label htmlFor={fieldId} className={ui.label}>
+                  {config ? `${config.label} year of study` : 'Year of study'}
+                </label>
+                <Select
+                  id={fieldId}
+                  value={year ?? ''}
+                  onChange={(e) => {
+                    const next = e.target.value ? Number(e.target.value) : null;
+                    if (programme) updateProgrammes(programmes, programme, next);
+                    else onChange({ visibility: 'PUBLIC', audience: { programmes: [], yearOfStudy: next } });
+                  }}
+                >
+                  <option value="">All years</option>
+                  {Array.from({ length: config?.years ?? maxYearOfStudy([]) }, (_, i) => (
+                    <option key={i} value={i + 1}>{ordinal(i + 1)} year</option>
+                  ))}
+                </Select>
+              </div>
+            );
+          })}
         </div>
       )}
 
       <p
-        className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-ink bg-white px-4 py-2 text-sm"
+        className="inline-flex items-center gap-2 rounded-2xl border-[1.5px] border-ink bg-white px-4 py-2 text-sm"
         aria-live="polite"
       >
         <EyeIcon className="h-4 w-4 shrink-0" />

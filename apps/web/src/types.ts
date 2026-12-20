@@ -8,6 +8,9 @@ export type Visibility = 'PRIVATE' | 'PUBLIC';
 // Ignored for PRIVATE files (only the owner).
 export type Audience = {
   programmes: Programme[];
+  // Selected programmes may each have their own year. null means all years
+  // for that programme. Older files use yearOfStudy for every programme.
+  yearsByProgramme?: Partial<Record<Programme, number | null>>;
   yearOfStudy: number | null;
 };
 

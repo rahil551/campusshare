@@ -13,6 +13,11 @@ export function sortProgrammes(programmes: Programme[]): Programme[] {
   return PROGRAMMES.map((p) => p.value).filter((v) => programmes.includes(v));
 }
 
+export function programmeYear(audience: Audience, programme: Programme): number | null {
+  const year = audience.yearsByProgramme?.[programme];
+  return year === undefined ? audience.yearOfStudy : year;
+}
+
 // True when the file is limited to some programmes or one year (not every student).
 export function isRestricted(audience: Audience): boolean {
   return audience.programmes.length > 0 || audience.yearOfStudy !== null;
@@ -42,25 +47,23 @@ function joinLabels(labels: string[]): string {
   return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
 }
 
-// Short label for chips: "Private", "All students", "B.Tech + M.Tech", "2nd year", "PhD · 2nd year".
-export function accessChipLabel({ visibility, audience }: Access): string {
-  if (visibility === 'PRIVATE') return 'Private';
-  const parts = [
-    audience.programmes.length ? sortProgrammes(audience.programmes).map(programmeLabel).join(' + ') : null,
-    audience.yearOfStudy ? `${ordinal(audience.yearOfStudy)} year` : null,
-  ].filter(Boolean);
-  return parts.length ? parts.join(' · ') : 'All students';
+function audienceLabels(audience: Audience): string[] {
+  return sortProgrammes(audience.programmes).map((programme) => {
+    const year = programmeYear(audience, programme);
+    return year === null ? programmeLabel(programme) : `${programmeLabel(programme)} ${ordinal(year)} year`;
+  });
 }
 
-// Sentence for summaries: "Only you", "All students at Example University", "2nd-year B.Tech and M.Tech students".
+export function accessChipLabel({ visibility, audience }: Access): string {
+  if (visibility === 'PRIVATE') return 'Private';
+  if (audience.programmes.length) return audienceLabels(audience).join(' + ');
+  return audience.yearOfStudy ? `${ordinal(audience.yearOfStudy)} year` : 'All students';
+}
+
 export function describeAccess({ visibility, audience }: Access, collegeName: string): string {
   if (visibility === 'PRIVATE') return 'Only you';
-  const programmes = sortProgrammes(audience.programmes);
-  const year = audience.yearOfStudy ? `${ordinal(audience.yearOfStudy)}-year ` : '';
-  if (!programmes.length && !year) return `All students at ${collegeName}`;
-  if (!programmes.length) return `${year}students`;
-  if (programmes.length === 1 && programmes[0] === 'PHD') return `${year}PhD scholars`;
-  return `${year}${joinLabels(programmes.map(programmeLabel))} students`;
+  if (audience.programmes.length) return joinLabels(audienceLabels(audience));
+  return audience.yearOfStudy ? `${ordinal(audience.yearOfStudy)}-year students` : `All students at ${collegeName}`;
 }
 
 // The rule: owners always see their files; others see PUBLIC, READY files
@@ -68,9 +71,12 @@ export function describeAccess({ visibility, audience }: Access, collegeName: st
 export function canSee(file: FileItem, viewer: Pick<Profile, 'id' | 'programme' | 'semester'>): boolean {
   if (file.ownerId === viewer.id) return true;
   if (file.visibility !== 'PUBLIC' || file.status !== 'READY') return false;
-  const { programmes, yearOfStudy: year } = file.audience;
+  const { programmes } = file.audience;
   // A student who hasn't set their programme or semester can't match a limited audience.
   if (programmes.length && (!viewer.programme || !programmes.includes(viewer.programme))) return false;
-  if (year && (viewer.semester === null || year !== yearOfStudy(viewer.semester))) return false;
+  const year = programmes.length && viewer.programme
+    ? programmeYear(file.audience, viewer.programme)
+    : file.audience.yearOfStudy;
+  if (year !== null && (viewer.semester === null || year !== yearOfStudy(viewer.semester))) return false;
   return true;
 }

@@ -154,7 +154,7 @@ export async function setAccess(id: string, access: Access): Promise<FileItem> {
   const file = collegeFiles().find((f) => f.id === id && f.ownerId === mockUser().id);
   if (!file) throw new Error('Not found');
   file.visibility = access.visibility;
-  file.audience = { ...access.audience, programmes: [...access.audience.programmes] };
+  file.audience = structuredClone(access.audience);
   return { ...file };
 }
 
