@@ -30,10 +30,12 @@ export default function ThreadCard({ thread: t, pinned }: { thread: ThreadSummar
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <AuthorLine author={t.author} at={t.createdAt} small />
-        <span className="flex items-center gap-1.5 text-sm font-bold tabular-nums">
-          <MessageIcon className="h-4 w-4" />
-          {t.replyCount}
-          <span className="sr-only">{t.replyCount === 1 ? 'reply' : 'replies'}</span>
+        <span className="flex items-center gap-4 text-sm font-bold tabular-nums">
+          <span className="flex items-center gap-1.5">
+            <MessageIcon className="h-4 w-4" />
+            {t.replyCount}
+            <span className="sr-only">{t.replyCount === 1 ? 'reply' : 'replies'}</span>
+          </span>
         </span>
       </div>
     </Link>

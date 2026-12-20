@@ -9,7 +9,7 @@ export default function NotFound() {
       <EmptyState
         icon={<FileIcon className="h-6 w-6" />}
         title="Not found"
-        action={<Link to="/" className={ui.primary}>Go to the Library</Link>}
+        action={<Link to="/library" className={ui.primary}>Go to the Library</Link>}
       >
         This page or file doesn't exist, or it's private.
       </EmptyState>

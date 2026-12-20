@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { BODY_MAX, COURSE_CODE, DiscussionError, TITLE_MAX } from '../../api/discussions';
 import PageHeader from '../../components/PageHeader';
 import { ArrowLeftIcon } from '../../components/icons';
@@ -10,15 +10,27 @@ import { ui } from '../../ui';
 import type { ThreadKind } from '../../types';
 import { useCreateThread } from './api';
 import { KIND } from './labels';
+import { readPrefill } from './prefill';
 
 type Field = 'courseCode' | 'title';
+
+// Focus goes to the first field with a problem, in the order they appear.
+const FIELD_ORDER: { field: Field; id: string }[] = [
+  { field: 'courseCode', id: 'd-course' },
+  { field: 'title', id: 'd-title' },
+];
 type Errors = Partial<Record<Field, string>>;
 
 const KINDS: ThreadKind[] = ['DISCUSSION', 'ANNOUNCEMENT'];
 
 const HINTS: Record<ThreadKind, string> = {
-  DISCUSSION: 'About one course: ask something, share a resource or plan a study group.',
+  DISCUSSION: 'About one course: ask something or share a resource.',
   ANNOUNCEMENT: 'For everyone. Pinned at the top of the board.',
+};
+
+const PLACEHOLDERS: Record<ThreadKind, string> = {
+  DISCUSSION: 'Why does SJF need to know burst times in advance?',
+  ANNOUNCEMENT: 'Extra class on Thursday at 4 pm',
 };
 
 export default function NewThreadPage() {
@@ -28,11 +40,14 @@ export default function NewThreadPage() {
   const create = useCreateThread();
 
   // Anyone can post either type.
+  // "Ask for it" from the Library opens with the course code and a title filled in.
+  const location = useLocation();
+  const [prefill] = useState(() => readPrefill(location.state));
   const [kind, setKind] = useState<ThreadKind>('DISCUSSION');
   const announcement = kind === 'ANNOUNCEMENT';
 
-  const [courseCode, setCourseCode] = useState('');
-  const [title, setTitle] = useState('');
+  const [courseCode, setCourseCode] = useState(prefill.courseCode);
+  const [title, setTitle] = useState(prefill.title);
   const [body, setBody] = useState('');
   const [errors, setErrors] = useState<Errors>({});
 
@@ -40,18 +55,23 @@ export default function NewThreadPage() {
     e.preventDefault();
     const code = courseCode.trim().toUpperCase();
     const next: Errors = {};
-    if (!announcement) {
-      if (!code) next.courseCode = 'Enter the course code.';
-      else if (!COURSE_CODE.test(code)) next.courseCode = 'Use a course code like CS301: 2 to 4 letters, then 3 digits.';
-    }
+    // Discussions need a course; for an announcement it's optional.
+    if (!code && !announcement) next.courseCode = 'Enter the course code.';
+    else if (code && !COURSE_CODE.test(code)) next.courseCode = 'Use a course code like CS301: 2 to 4 letters, then 3 digits.';
     if (!title.trim()) next.title = 'Give it a title.';
     setErrors(next);
-    if (Object.keys(next).length) {
-      document.getElementById(next.courseCode ? 'd-course' : 'd-title')?.focus();
+    const first = FIELD_ORDER.find((f) => next[f.field]);
+    if (first) {
+      document.getElementById(first.id)?.focus();
       return;
     }
     create.mutate(
-      { kind, courseCode: announcement ? undefined : code, title: title.trim(), body: body.trim() },
+      {
+        kind,
+        courseCode: code || undefined,
+        title: title.trim(),
+        body: body.trim(),
+      },
       {
         onSuccess: ({ id }) => {
           toast('Posted.');
@@ -113,33 +133,31 @@ export default function NewThreadPage() {
           </p>
         </fieldset>
 
-        {!announcement && (
-          <div className="space-y-1.5">
-            <label htmlFor="d-course" className={ui.label}>
-              Course code
-            </label>
-            <input
-              id="d-course"
-              value={courseCode}
-              onChange={(e) => {
-                setCourseCode(e.target.value.toUpperCase());
-                setErrors((x) => ({ ...x, courseCode: undefined }));
-              }}
-              placeholder="CS301"
-              autoComplete="off"
-              autoCapitalize="characters"
-              maxLength={7}
-              aria-invalid={errors.courseCode ? true : undefined}
-              aria-describedby={errors.courseCode ? 'd-course-error' : undefined}
-              className={`${ui.input} sm:max-w-48`}
-            />
-            {errors.courseCode && (
-              <p id="d-course-error" className={ui.error}>
-                {errors.courseCode}
-              </p>
-            )}
-          </div>
-        )}
+        <div className="space-y-1.5">
+          <label htmlFor="d-course" className={ui.label}>
+            Course code{announcement && <span className="font-medium text-muted"> (optional: leave empty for the whole college)</span>}
+          </label>
+          <input
+            id="d-course"
+            value={courseCode}
+            onChange={(e) => {
+              setCourseCode(e.target.value.toUpperCase());
+              setErrors((x) => ({ ...x, courseCode: undefined }));
+            }}
+            placeholder="CS301"
+            autoComplete="off"
+            autoCapitalize="characters"
+            maxLength={7}
+            aria-invalid={errors.courseCode ? true : undefined}
+            aria-describedby={errors.courseCode ? 'd-course-error' : undefined}
+            className={`${ui.input} sm:max-w-48`}
+          />
+          {errors.courseCode && (
+            <p id="d-course-error" className={ui.error}>
+              {errors.courseCode}
+            </p>
+          )}
+        </div>
 
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between gap-3">
@@ -156,7 +174,7 @@ export default function NewThreadPage() {
               setTitle(e.target.value);
               setErrors((x) => ({ ...x, title: undefined }));
             }}
-            placeholder={announcement ? 'Extra class on Thursday at 4 pm' : 'Why does SJF need to know burst times in advance?'}
+            placeholder={PLACEHOLDERS[kind]}
             autoComplete="off"
             aria-invalid={errors.title ? true : undefined}
             aria-describedby={errors.title ? 'd-title-error' : undefined}

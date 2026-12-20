@@ -1,4 +1,5 @@
-import { Link, Navigate, NavLink, Outlet } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getMe } from '../api/me';
 import { UnauthorizedError } from '../api/errors';
@@ -9,18 +10,29 @@ import { PlusIcon, WifiOffIcon } from './icons';
 import { useOnline } from '../hooks';
 import { ui } from '../ui';
 
-const links = [
-  { to: '/', label: 'Library', end: true },
+// `alsoFor`: other pages that belong under this item (a file opens from the Library,
+// Achievements from Tools).
+const links: { to: string; label: string; end?: boolean; alsoFor?: string[] }[] = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/library', label: 'Library', alsoFor: ['/files'] },
+  { to: '/courses', label: 'Courses' },
   { to: '/crunch', label: 'Exam Crunch' },
   { to: '/revise', label: 'Revise' },
   { to: '/discuss', label: 'Discussions' },
+  { to: '/tools', label: 'Tools', alsoFor: ['/achievements', '/calendar'] },
   { to: '/mine', label: 'My files' },
-  { to: '/achievements', label: 'Achievements' },
 ];
 
 export default function Layout() {
   const me = useQuery({ queryKey: ['me'], queryFn: getMe });
   const online = useOnline();
+  const { pathname } = useLocation();
+  const navRef = useRef<HTMLElement>(null);
+
+  // On phones the menu scrolls sideways: keep the current page's item in view.
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"], [data-active="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [pathname]);
 
   // Not signed in: go to the sign-in page.
   if (me.error instanceof UnauthorizedError) return <Navigate to="/login" replace />;
@@ -37,25 +49,30 @@ export default function Layout() {
           {me.isSuccess && (
             <>
               <nav
+                ref={navRef}
                 aria-label="Main"
                 className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 pb-0.5 xl:order-none xl:mx-0 xl:w-auto xl:px-0"
               >
                 <ul className="flex min-w-full gap-1 rounded-full bg-mist p-1 xl:min-w-0">
-                  {links.map((l) => (
-                    <li key={l.to} className="flex-1 xl:flex-none">
-                      <NavLink
-                        to={l.to}
-                        end={l.end}
-                        className={({ isActive }) =>
-                          `flex min-h-10 items-center justify-center rounded-full px-3 text-[13px] font-bold whitespace-nowrap transition-colors sm:px-4 sm:text-sm ${ui.focus} ${
-                            isActive ? 'bg-ink text-white' : 'text-ink hover:bg-white'
-                          }`
-                        }
-                      >
-                        {l.label}
-                      </NavLink>
-                    </li>
-                  ))}
+                  {links.map((l) => {
+                    const under = l.alsoFor?.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ?? false;
+                    return (
+                      <li key={l.to} className="flex-1 xl:flex-none">
+                        <NavLink
+                          to={l.to}
+                          end={l.end}
+                          data-active={under ? 'true' : undefined}
+                          className={({ isActive }) =>
+                            `flex min-h-10 items-center justify-center rounded-full px-3 text-[13px] font-bold whitespace-nowrap transition-colors sm:px-4 sm:text-sm xl:px-3 ${ui.focus} ${
+                              isActive || under ? 'bg-ink text-white' : 'text-ink hover:bg-white'
+                            }`
+                          }
+                        >
+                          {l.label}
+                        </NavLink>
+                      </li>
+                    );
+                  })}
                 </ul>
               </nav>
 

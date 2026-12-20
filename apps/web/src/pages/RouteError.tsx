@@ -30,7 +30,7 @@ export default function RouteError() {
               Reload
             </button>
           )}
-          <Link to="/" className={ui.outline}>Go to the Library</Link>
+          <Link to="/library" className={ui.outline}>Go to the Library</Link>
         </div>
       </div>
     </main>

@@ -16,6 +16,9 @@ export type Access = {
   audience: Audience;
 };
 
+// What kind of file it is, chosen on Upload. END_SEM and MID_SEM are past papers.
+export type DocType = 'END_SEM' | 'MID_SEM' | 'NOTES' | 'OTHER';
+
 export type FileItem = {
   id: string;
   ownerId: string;
@@ -30,10 +33,12 @@ export type FileItem = {
   visibility: Visibility;
   audience: Audience;
   status: 'PENDING' | 'READY';
+  docType: DocType;
   createdAt: string;
 };
 
-// A file in Exam Crunch: how many students downloaded it in the last 7 days.
+// A file with how many students downloaded it in the last 7 days
+// (Exam Crunch, the Library cards and the file page).
 export type CrunchItem = FileItem & { downloads: number };
 
 // A college on CampusShare. Each college is its own private space: students
@@ -90,8 +95,29 @@ export type NewAchievement = {
 export type Role = Profile['role'];
 
 // DISCUSSION: anyone, about one course (it has a course code).
-// ANNOUNCEMENT: anyone, for everyone, pinned at the top of the board.
+// ANNOUNCEMENT: anyone, for everyone (or one course), pinned at the top of the board.
 export type ThreadKind = 'DISCUSSION' | 'ANNOUNCEMENT';
+
+// A course's official exam, published by the college (not a student's own reminder).
+export type CourseExam = {
+  kind: 'END_SEM' | 'MID_SEM';
+  date: string; // 'YYYY-MM-DD'
+  time: string; // 'HH:MM', 24 h; may be empty
+  room: string; // may be empty
+  notes: string; // syllabus and format, e.g. "Units 1 to 5. 3 hours, 100 marks."; may be empty
+};
+
+// One course at the student's college. Unknown details are null and simply not shown.
+export type Course = {
+  code: string; // e.g. CS301
+  name: string; // e.g. "Database Management Systems"
+  subject: string; // the Library subject, for colours and filters
+  programme: Programme | null;
+  yearOfStudy: number | null;
+  teacher: string | null;
+  studentCount: number | null;
+  exam: CourseExam | null;
+};
 
 export type PostAuthor = {
   name: string;
@@ -102,7 +128,7 @@ export type PostAuthor = {
 export type ThreadSummary = {
   id: string;
   kind: ThreadKind;
-  courseCode: string | null; // discussions only
+  courseCode: string | null; // required for discussions; optional for announcements
   title: string;
   excerpt: string;
   author: PostAuthor;
@@ -129,7 +155,7 @@ export type Thread = ThreadSummary & {
 
 export type NewThread = {
   kind: ThreadKind;
-  courseCode?: string; // required for discussions, ignored for announcements
+  courseCode?: string; // required for discussions, optional for announcements
   title: string;
   body: string;
 };

@@ -178,6 +178,74 @@ Each step is one commit, so `git log` shows the same story.
     - Tested against a stand-in BFF that follows the guide: all seven checks on the guide's test list pass
       (signed-out redirect, Google sign-in lands on `/`, refresh keeps you in, Gmail gets `error=college`,
       logout and back button, no token in storage and `cs_sid` unreadable by scripts, no requests to 3000/3001).
+20. **Home, new Library and file page** (from the team's design of 20 Dec 2026):
+    - Menu: Home, Library, Exam Crunch, Revise, Discussions, Tools, My files. Home is `/`, the Library
+      moved to `/library`, and Tools (`/tools`) holds Achievements.
+    - **Home** (`src/pages/Home.tsx`): a countdown to your next exam, revision progress with a streak,
+      the top 3 of Exam Crunch, the latest announcement and the next study session.
+      Exam dates are added by each student (`src/exams.ts`) and the streak counts the days you ticked
+      something in Revise (`src/revise.ts`); both are saved in the browser like the Revise list.
+    - **Library**: cards with downloads this week and Download / Revise buttons, subject chips with
+      counts, a year filter, sorting (most downloaded or newest), "Past papers only" and a note with
+      the past papers added this week.
+    - **Upload** asks for a type: End-sem paper, Mid-sem paper, Notes or Other (`docType`).
+    - **File page**: two columns, with a More menu (copy link), "Revise with AI", an owner-only
+      settings box and a note on storage (private S3, download links expire after 5 minutes, as in
+      file-svc). **Revise with AI shows built-in sample text** for the file's subject, labelled as a
+      sample, until real AI is connected (`src/api/ai.ts`).
+    - **Study sessions** in Discussions: a third post type with a date, time and place that people join.
+    - The design's emoji are drawn with the app's line icons, and college names come from the profile.
+21. **Four Library and Upload helpers** (ideas agreed on 20 Dec 2026):
+    - **Paper type on cards:** end-sem and mid-sem papers get a black tag, notes an outlined one,
+      so past papers stand out while scrolling.
+    - **Exam banner:** when one of your exams (added on Home) is 14 days away or closer, the
+      Library says e.g. "DBMS end-sem in 5 days · 1 past paper for CS301" with **Show them**, or
+      **Ask for them** when there are none. Otherwise the "past papers added this week" note shows.
+    - **Ask for it:** a Library search with no results offers **Ask for it in Discussions**. The new
+      post opens with the course code (taken from the search) and a title filled in. These travel as
+      router state, not in the URL, so what a student typed never lands in history or logs
+      (`src/features/discussions/prefill.ts`).
+    - **Duplicate check on Upload:** for an end-sem or mid-sem paper, once the course code and year
+      are filled in, files with the same course, year and type are listed ("shared by …" or "you
+      uploaded it") with an **Open in a new tab** link. It never blocks the upload. Notes aren't
+      checked, since one course has many different notes.
+    - The mockups' wording was kept truthful on purpose: no invented page counts, "S3 storage" rather
+      than "Amazon S3" until production storage is confirmed, real counts, and line icons, not emoji.
+22. **Course page** (`/courses/CS301`, from the team's design of 20 Dec 2026):
+    - Header with the subject, course name, programme and year, teacher, file and discussion counts,
+      students, and the official exam as "End-sem in 5 days · Fri 25 Dec".
+    - Tabs (arrow keys move between them): **Files** (each with Add to Revise), **Discussions** (with
+      "New post for CS301", filled in), **Announcements**, **Exam info** (date, time, room, syllabus).
+    - Side cards: the exam, the latest announcement and the latest discussion.
+    - Course details come from a new mock courses API (`src/api/courses.ts`, later `GET /api/courses/:code`);
+      files, discussions and "in N days" are counted from the real data. A course with files but no
+      record still gets a page, showing only what is known. Unknown codes show "Not found".
+    - Course codes now link here from Library cards, the file page and discussion pages.
+    - Announcements may name a course (optional; empty means the whole college), so a teacher can post
+      to one course.
+    - Fix: on phones the Library's year and sort boxes stack, so "Sort: Most downloaded" is no longer cut off.
+23. **Courses in the menu** (Home, Library, **Courses**, Exam Crunch, Revise, Discussions, Tools, My files):
+    - `/courses` lists every course at the student's college: subject colour, code with programme and
+      year, name, teacher, file and discussion counts, and "End-sem in 5 days" when an exam is coming
+      (those come first). Search by code, name or teacher; **My year** shows only courses for the
+      programme and year set in Profile.
+    - Each card opens the course page, which now highlights Courses in the menu and goes back to Courses.
+    - Courses come from `listCourses` in `src/api/courses.ts` (later `GET /api/courses`): the courses on
+      record plus any course code that has files.
+    - With eight menu items, the items are a little narrower from 1280 px up so the menu, Upload and your
+      initials still fit on one row.
+24. **Study sessions removed, Courses for your year, Calendar in Tools** (20 Dec 2026):
+    - **Study sessions are gone** (steps 20 and 21 added them): no Study session post type, filter
+      or sample posts in Discussions, no date, time and place fields on New post, no Join button, and
+      no next-session card on Home. Discussions and announcements are unchanged. The backend no
+      longer needs the session routes.
+    - **Courses shows only your year**: the courses for the programme and year in Profile. Without
+      them (or for teachers) every course is shown; students get a note to set them in Profile.
+    - **Calendar** (`/calendar`, a card in Tools): a month view of your exams: the official exam dates
+      for your courses (black) and the dates you added yourself (green; **Add exam date** uses Home's
+      exam form). A date already on the course timetable shows once. Click a day to see its exams, or
+      use the arrow keys (Home/End for the week); **Coming up** lists the next five. Day buttons are at
+      least 44 px wide on a 375 px phone.
 
 ## Connecting the real backend
 
@@ -197,7 +265,9 @@ and no real sign-in. What exists on `dev` and what's missing:
 | Google sign-in, any college on CampusShare | `GET /auth/login?provider=google`, back to `/login?error=college` when the account's college isn't on CampusShare | Missing |
 | Sign out | `POST /auth/logout` | auth-svc has it, but it takes the refresh token in the body; the BFF should read it from the cookie. |
 | Who am I | `GET /api/me` (including `college: { id, name, shortName, domain }`), `PATCH /api/me` (name, department, programme, semester) | Missing (no user service yet) |
-| Library | `GET /api/files/public?q=&subject=&year=` | file-svc `GET /files/public`, but no `q` text search |
+| Library | `GET /api/files/public?q=&subject=&year=&pastPapersOnly=&sort=downloads\|newest`, each file with `downloads` (last 7 days); `GET /api/files/public/stats` for past papers added this week | file-svc `GET /files/public`, but no `q` text search, no type filter, no sort and no download counts per file |
+| File type | `docType` (`END_SEM`, `MID_SEM`, `NOTES`, `OTHER`) on upload and on every file | Missing |
+| Revise with AI | `POST /api/files/:id/revise` -> `{ summary, keyPoints, questions }` | Missing (the app shows sample text) |
 | My files | `GET /api/files/mine` | Yes |
 | File page | `GET /api/files/:id` | Yes, but the response has no `ownerId` or owner name, which the page needs to show "Uploaded by" and the owner buttons |
 | Upload | `POST /api/files` then `PUT` to `uploadUrl` then `POST /api/files/:id/complete` | Yes. It also needs a `university` field. |

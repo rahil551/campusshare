@@ -1,6 +1,6 @@
 // File data for the screens. Returns mock data for now;
 // when the BFF is ready, only this file changes.
-import type { Access, CrunchItem, FileItem } from '../types';
+import type { Access, CrunchItem, DocType, FileItem } from '../types';
 import { canSee } from '../audience';
 import { UnauthorizedError } from './errors';
 import { currentCollege, MOCK_COLLEGES, mockDownloadedByMe, mockFiles, mockWeeklyDownloads, mockUser } from './mock';
@@ -13,7 +13,7 @@ const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 // college from the session, so no college ever sees another college's files.
 // Live mode: sign-in is real, but files don't go through the BFF yet, so every screen
 // shows the demo college's sample files until the file routes are added.
-function demoCollege() {
+export function demoCollege() {
   return LIVE ? MOCK_COLLEGES[0] : currentCollege();
 }
 
@@ -23,26 +23,62 @@ function collegeFiles(): MockFile[] {
   return mockFiles.filter((f) => f.collegeId === college.id);
 }
 
+export const PAST_PAPER_TYPES: DocType[] = ['END_SEM', 'MID_SEM'];
+export const isPastPaper = (f: Pick<FileItem, 'docType'>) => PAST_PAPER_TYPES.includes(f.docType);
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+// What the student may see in the Library: public, ready, and meant for their programme and year.
+function libraryFiles(): MockFile[] {
+  return collegeFiles().filter((f) => f.visibility === 'PUBLIC' && f.status === 'READY' && canSee(f, mockUser()));
+}
+
+const withDownloads = (f: MockFile): CrunchItem => ({ ...f, downloads: mockWeeklyDownloads.get(f.id) ?? 0 });
+
 export type PublicFilters = {
   q?: string;
   subject?: string;
   year?: number;
+  pastPapersOnly?: boolean;
+  sort?: 'downloads' | 'newest';
 };
 
-// Later: GET /api/files/public?q=&subject=&year=
-// Only public files the signed-in student is allowed to see (their programme and year).
-export async function listPublicFiles(filters: PublicFilters = {}): Promise<FileItem[]> {
+// Later: GET /api/files/public?q=&subject=&year=&pastPapersOnly=&sort=
+// Each file comes with its downloads in the last 7 days. "downloads" sorts by those
+// (newest first when equal); "newest" by upload time.
+export async function listPublicFiles(filters: PublicFilters = {}): Promise<CrunchItem[]> {
   await delay(400);
   const q = (filters.q ?? '').trim().toLowerCase();
-  return collegeFiles().filter(
-    (f) =>
-      f.visibility === 'PUBLIC' &&
-      f.status === 'READY' &&
-      canSee(f, mockUser()) &&
-      (!q || f.title.toLowerCase().includes(q) || f.courseCode.toLowerCase().includes(q)) &&
-      (!filters.subject || f.subject === filters.subject) &&
-      (!filters.year || f.year === filters.year),
-  );
+  const items = libraryFiles()
+    .filter(
+      (f) =>
+        (!q || f.title.toLowerCase().includes(q) || f.courseCode.toLowerCase().includes(q)) &&
+        (!filters.subject || f.subject === filters.subject) &&
+        (!filters.year || f.year === filters.year) &&
+        (!filters.pastPapersOnly || isPastPaper(f)),
+    )
+    .map(withDownloads);
+  const newest = (a: CrunchItem, b: CrunchItem) => b.createdAt.localeCompare(a.createdAt);
+  return items.sort(filters.sort === 'downloads' ? (a, b) => b.downloads - a.downloads || newest(a, b) : newest);
+}
+
+// Later: GET /api/files/public/stats -> how many past papers the student can see that
+// were shared in the last 7 days (the note at the top of the Library).
+export async function countNewPastPapers(): Promise<number> {
+  await delay(200);
+  const since = Date.now() - WEEK_MS;
+  return libraryFiles().filter((f) => isPastPaper(f) && Date.parse(f.createdAt) > since).length;
+}
+
+// Later: GET /api/courses/:code/files
+// The course's files the student can see, most downloaded this week first (newest when equal).
+export async function listCourseFiles(code: string): Promise<CrunchItem[]> {
+  await delay(300);
+  const newest = (a: CrunchItem, b: CrunchItem) => b.createdAt.localeCompare(a.createdAt);
+  return libraryFiles()
+    .filter((f) => f.courseCode === code)
+    .map(withDownloads)
+    .sort((a, b) => b.downloads - a.downloads || newest(a, b));
 }
 
 // Later: GET /api/files/mine
@@ -51,15 +87,16 @@ export async function listMyFiles(): Promise<FileItem[]> {
   return collegeFiles().filter((f) => f.ownerId === mockUser().id);
 }
 
-// Later: GET /api/files/:id (404 when you're not allowed to see it)
-export async function getFile(id: string): Promise<FileItem | null> {
+// Later: GET /api/files/:id (404 when you're not allowed to see it), with its downloads this week.
+export async function getFile(id: string): Promise<CrunchItem | null> {
   await delay(300);
   const file = collegeFiles().find((f) => f.id === id);
   if (!file || !canSee(file, mockUser())) return null;
-  return { ...file };
+  return withDownloads(file);
 }
 
 export type NewFileInput = Access & {
+  docType: DocType;
   title: string;
   subject: string;
   courseCode: string;

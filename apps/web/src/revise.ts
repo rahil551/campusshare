@@ -3,6 +3,7 @@
 // so it works without the backend. (Moving it to the server later means
 // replacing the read/write functions below; the screens stay the same.)
 import { useCallback, useSyncExternalStore } from 'react';
+import { localDate, useLocalList } from './localList';
 import type { FileItem } from './types';
 
 export type ReviseItem = {
@@ -88,12 +89,43 @@ export function useRevise(email: string | undefined) {
 
   const remove = useCallback((id: string) => update((list) => list.filter((i) => i.id !== id)), [update]);
 
+  // The days the student ticked something as revised, for the streak. Kept apart from the
+  // list, so clearing revised files doesn't lose the streak.
+  const [days, updateDays] = useLocalList<string>(email ? `campusshare.reviseDays.${email.toLowerCase()}` : null);
+
   const toggleDone = useCallback(
-    (id: string) => update((list) => list.map((i) => (i.id === id ? { ...i, done: !i.done } : i))),
-    [update],
+    (id: string) => {
+      const ticking = key ? read(key).some((i) => i.id === id && !i.done) : false;
+      update((list) => list.map((i) => (i.id === id ? { ...i, done: !i.done } : i)));
+      if (ticking) {
+        const today = localDate();
+        updateDays((list) => (list.includes(today) ? list : [...list, today].slice(-60)));
+      }
+    },
+    [key, update, updateDays],
   );
 
   const clearDone = useCallback(() => update((list) => list.filter((i) => !i.done)), [update]);
 
-  return { items, has, add, remove, toggleDone, clearDone };
+  return { items, has, add, remove, toggleDone, clearDone, streak: streakFrom(days) };
+}
+
+// Days in a row with at least one file ticked, ending today (or yesterday, so the streak
+// doesn't drop to 0 in the morning before today's revision). 0 when neither.
+export function streakFrom(days: string[], today = localDate()): number {
+  const set = new Set(days);
+  let end = today;
+  if (!set.has(end)) {
+    const [y, m, d] = today.split('-').map(Number);
+    end = localDate(new Date(y, m - 1, d - 1));
+    if (!set.has(end)) return 0;
+  }
+  let count = 0;
+  let cursor = end;
+  while (set.has(cursor)) {
+    count++;
+    const [y, m, d] = cursor.split('-').map(Number);
+    cursor = localDate(new Date(y, m - 1, d - 1));
+  }
+  return count;
 }

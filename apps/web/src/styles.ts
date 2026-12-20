@@ -1,5 +1,5 @@
 // Colour and label helpers for files, from the CampusShare palette.
-import type { FileItem } from './types';
+import type { DocType, FileItem } from './types';
 
 export type Tone = { bg: string; text: string; pillBg: string; pillText: string };
 
@@ -42,4 +42,16 @@ export function initials(name: string): string {
   if (words.length === 0) return '?';
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+}
+
+// "End-sem paper", "Mid-sem paper", "Notes", "Other"
+export const DOC_TYPES: { value: DocType; label: string }[] = [
+  { value: 'END_SEM', label: 'End-sem paper' },
+  { value: 'MID_SEM', label: 'Mid-sem paper' },
+  { value: 'NOTES', label: 'Notes' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+export function docTypeLabel(docType: DocType): string {
+  return DOC_TYPES.find((d) => d.value === docType)?.label ?? 'Other';
 }

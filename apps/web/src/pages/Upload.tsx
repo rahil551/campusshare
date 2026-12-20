@@ -2,21 +2,21 @@ import { useState } from 'react';
 import type { DragEvent, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { uploadFile } from '../api/files';
+import { isPastPaper, listMyFiles, listPublicFiles, uploadFile } from '../api/files';
 import type { NewFileInput } from '../api/files';
 import { getMe } from '../api/me';
 import { SUBJECTS, YEARS } from '../constants';
 import { useCollegeName } from '../college';
 import { formatSize } from '../format';
 import { describeAccess, EVERYONE } from '../audience';
-import { fileKind, subjectTone } from '../styles';
+import { DOC_TYPES, docTypeLabel, fileKind, subjectTone } from '../styles';
 import AudiencePicker from '../components/AudiencePicker';
-import FileCard from '../components/FileCard';
+import LibraryCard from '../components/LibraryCard';
 import PageHeader from '../components/PageHeader';
 import Select from '../components/Select';
-import { AlertIcon, CheckIcon, UploadIcon, XIcon } from '../components/icons';
+import { AlertIcon, ArrowRightIcon, CheckIcon, FileIcon, UploadIcon, XIcon } from '../components/icons';
 import { ui } from '../ui';
-import type { Access } from '../types';
+import type { Access, DocType } from '../types';
 
 const PRIVATE: Access = { visibility: 'PRIVATE', audience: EVERYONE };
 
@@ -32,7 +32,7 @@ function hasAllowedType(file: File): boolean {
 }
 const COURSE_CODE = /^[A-Z]{2,4}\d{3}$/;
 
-type Field = 'file' | 'title' | 'subject' | 'courseCode' | 'year';
+type Field = 'file' | 'docType' | 'title' | 'subject' | 'courseCode' | 'year';
 type Errors = Partial<Record<Field, string>>;
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -57,6 +57,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 export default function Upload() {
   const [file, setFile] = useState<File | null>(null);
+  const [docType, setDocType] = useState<DocType | ''>('');
   const [title, setTitle] = useState('');
   const [subject, setSubject] = useState('');
   const [courseCode, setCourseCode] = useState('');
@@ -78,12 +79,30 @@ export default function Upload() {
   });
   const busy = upload.isPending;
 
+  // Duplicate check: a past paper with the same course code, year and type may already be
+  // shared. Only past papers: one course has many different sets of notes. Never blocks
+  // the upload (it may be another set, or a better scan).
+  const dupCode = courseCode.trim().toUpperCase();
+  const checkDuplicates = !!docType && isPastPaper({ docType }) && COURSE_CODE.test(dupCode) && !!year;
+  const libraryPapers = useQuery({
+    queryKey: ['files', 'public', { q: '', year: '', pastPapersOnly: true, sort: 'downloads' }],
+    queryFn: () => listPublicFiles({ pastPapersOnly: true, sort: 'downloads' }),
+    enabled: checkDuplicates,
+  });
+  const myFiles = useQuery({ queryKey: ['files', 'mine'], queryFn: listMyFiles, enabled: checkDuplicates });
+  const duplicates = checkDuplicates
+    ? [...(libraryPapers.data ?? []), ...(myFiles.data ?? [])]
+        .filter((f) => f.courseCode === dupCode && f.year === Number(year) && f.docType === docType)
+        .filter((f, i, list) => list.findIndex((g) => g.id === f.id) === i)
+    : [];
+
   function validate(): Errors {
     const e: Errors = {};
     if (!file) e.file = 'Choose a file to upload.';
     else if (!hasAllowedType(file)) e.file = 'Use a PDF, Word (.docx), PowerPoint (.pptx), PNG or JPG file.';
     else if (file.size === 0) e.file = 'This file is empty.';
     else if (file.size > MAX_BYTES) e.file = `This file is ${formatSize(file.size)}. The limit is 50 MB.`;
+    if (!docType) e.docType = 'Pick what kind of file it is.';
     if (title.trim().length < 3) e.title = 'Give it a title of at least 3 characters.';
     if (!subject) e.subject = 'Pick a subject.';
     if (!COURSE_CODE.test(courseCode.trim().toUpperCase())) e.courseCode = 'Use a course code like CS301.';
@@ -94,9 +113,10 @@ export default function Upload() {
   function submit() {
     const found = validate();
     setErrors(found);
-    if (Object.keys(found).length > 0 || !file) return;
+    if (Object.keys(found).length > 0 || !file || !docType) return;
     upload.mutate({
       input: {
+        docType,
         title: title.trim(),
         subject,
         courseCode: courseCode.trim().toUpperCase(),
@@ -129,6 +149,7 @@ export default function Upload() {
     upload.reset();
     setFile(null);
     setFileInputKey((k) => k + 1);
+    setDocType('');
     setTitle('');
     setSubject('');
     setCourseCode('');
@@ -149,7 +170,7 @@ export default function Upload() {
           Visible to: <span className="font-bold text-ink">{describeAccess(upload.data, collegeName)}</span>
         </p>
         <div className="mx-auto mt-8 max-w-sm text-left">
-          <FileCard file={upload.data} />
+          <LibraryCard file={{ ...upload.data, downloads: 0 }} />
         </div>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link to={`/files/${upload.data.id}`} className={ui.primary}>Open it</Link>
@@ -167,10 +188,13 @@ export default function Upload() {
     subject: subject || 'Subject',
     courseCode: courseCode.trim().toUpperCase() || 'CODE',
     year: year ? Number(year) : openedAt.getFullYear(),
+    // No tag on the preview until a type is picked.
+    docType: docType || ('OTHER' as const),
     ownerName: me.data?.displayName ?? 'You',
     sizeBytes: file?.size ?? 0,
     createdAt: openedAt.toISOString(),
     originalName: file?.name ?? 'file',
+    downloads: 0,
     ...access,
   };
 
@@ -256,6 +280,38 @@ export default function Upload() {
 
           <Section id="upload-details" title="Describe it">
             <div className="space-y-5">
+              <fieldset className="space-y-2" aria-describedby="docType-error">
+                <legend className={`${ui.label} mb-2`}>Type</legend>
+                <div className="flex flex-wrap gap-2">
+                  {DOC_TYPES.map((d) => (
+                    <label
+                      key={d.value}
+                      className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] px-4 text-[15px] font-bold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink ${
+                        docType === d.value
+                          ? 'border-ink bg-ink text-white'
+                          : errors.docType
+                            ? 'border-pink-ink bg-pink/30 hover:bg-pink/50'
+                            : 'border-ink bg-white hover:bg-mist'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="docType"
+                        value={d.value}
+                        checked={docType === d.value}
+                        onChange={() => {
+                          setDocType(d.value);
+                          setErrors((x) => ({ ...x, docType: undefined }));
+                        }}
+                        className="sr-only"
+                      />
+                      {d.label}
+                    </label>
+                  ))}
+                </div>
+                <FieldError id="docType-error" message={errors.docType} />
+              </fieldset>
+
               <div className="space-y-1.5">
                 <div className="flex items-baseline justify-between gap-3">
                   <label htmlFor="title" className={ui.label}>Title</label>
@@ -322,6 +378,42 @@ export default function Upload() {
                   <FieldError id="year-error" message={errors.year} />
                 </div>
               </div>
+
+              <div aria-live="polite">
+                {duplicates.length > 0 && docType && (
+                  <div className="rounded-[20px] border-[1.5px] border-ink bg-mist p-4">
+                    <p className="flex items-start gap-2 font-bold">
+                      <FileIcon className="mt-0.5 h-5 w-5 shrink-0" />
+                      {duplicates.length === 1 ? 'This may already be shared' : `${duplicates.length} similar files are already shared`}:{' '}
+                      {dupCode} {year} {docTypeLabel(docType).toLowerCase()}
+                    </p>
+                    <ul className="mt-2 space-y-1.5 pl-7 text-sm">
+                      {duplicates.slice(0, 3).map((f) => (
+                        <li key={f.id} className="flex flex-wrap items-center gap-x-2">
+                          <span className="font-bold">“{f.title}”</span>
+                          <span className="text-muted">
+                            {f.ownerId === me.data?.id
+                              ? `you uploaded it${f.visibility === 'PRIVATE' ? ' (private)' : ''}`
+                              : `shared by ${f.ownerName}`}
+                          </span>
+                          <a
+                            href={`/files/${f.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`inline-flex items-center gap-1 ${ui.link}`}
+                          >
+                            Open in a new tab
+                            <ArrowRightIcon className="h-3.5 w-3.5" />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 pl-7 text-sm text-muted">
+                      If yours is different, like another set or a clearer scan, you can still upload it.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           </Section>
 
@@ -333,7 +425,7 @@ export default function Upload() {
         <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
           <p className="text-sm font-bold">Preview</p>
           <div aria-hidden="true">
-            <FileCard file={preview} preview />
+            <LibraryCard file={preview} preview />
           </div>
           <p className="text-sm text-muted">This is how it will look to the people who can see it.</p>
 

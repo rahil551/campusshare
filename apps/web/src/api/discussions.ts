@@ -73,6 +73,7 @@ function summarize(t: MockThread, viewer: Profile): ThreadSummary {
 
 export type ThreadFilters = {
   q?: string;
+  courseCode?: string; // exact course, e.g. CS301 (the course page)
   show?: 'all' | 'discussions' | 'announcements';
 };
 
@@ -90,6 +91,7 @@ export async function listThreads(filters: ThreadFilters = {}): Promise<ThreadSu
           t.title.toLowerCase().includes(q) ||
           t.body.toLowerCase().includes(q) ||
           (t.courseCode ?? '').toLowerCase().includes(q)) &&
+        (!filters.courseCode || t.courseCode === filters.courseCode) &&
         (show !== 'discussions' || t.kind === 'DISCUSSION') &&
         (show !== 'announcements' || t.kind === 'ANNOUNCEMENT'),
     )
@@ -124,7 +126,8 @@ export async function getThread(id: string): Promise<Thread | null> {
 }
 
 // Later: POST /api/discussions -> 201 { id }
-// Anyone can post either type. Discussions need a course code; announcements have none.
+// Anyone can post either type. A discussion needs a course code; an announcement may
+// name a course or be for the whole college.
 export async function createThread(input: NewThread): Promise<{ id: string }> {
   const viewer = await getMe();
   await delay(400);
@@ -132,12 +135,13 @@ export async function createThread(input: NewThread): Promise<{ id: string }> {
   const body = input.body.trim();
   if (title.length < 1 || title.length > TITLE_MAX) throw new DiscussionError(400, `Give it a title of up to ${TITLE_MAX} characters.`);
   if (body.length > BODY_MAX) throw new DiscussionError(400, `Keep it under ${BODY_MAX} characters.`);
-  if (input.kind !== 'DISCUSSION' && input.kind !== 'ANNOUNCEMENT') throw new DiscussionError(400, 'Pick a type.');
-  let courseCode: string | null = null;
-  if (input.kind === 'DISCUSSION') {
-    courseCode = (input.courseCode ?? '').trim().toUpperCase();
-    if (!COURSE_CODE.test(courseCode)) throw new DiscussionError(400, 'Use a course code like CS301.');
+  if (input.kind !== 'DISCUSSION' && input.kind !== 'ANNOUNCEMENT') {
+    throw new DiscussionError(400, 'Pick a type.');
   }
+  // Discussions need a course; an announcement may name one (or be college-wide).
+  const courseCode: string | null = (input.courseCode ?? '').trim().toUpperCase() || null;
+  if (input.kind !== 'ANNOUNCEMENT' && !courseCode) throw new DiscussionError(400, 'Use a course code like CS301.');
+  if (courseCode && !COURSE_CODE.test(courseCode)) throw new DiscussionError(400, 'Use a course code like CS301.');
   const t: MockThread = {
     id: `d${Date.now()}`,
     collegeId: collegeOf(viewer),
