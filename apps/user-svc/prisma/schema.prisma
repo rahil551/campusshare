@@ -1,0 +1,69 @@
+// If auth-svc's generator/datasource lines differ, use auth-svc's top lines instead.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Programme {
+  BTECH
+  MTECH
+  PHD
+}
+
+enum AchievementCategory {
+  HACKATHON
+  RESEARCH
+  SPORTS
+  INTERNSHIP
+  PROJECT
+  CULTURAL
+}
+
+enum ReactionKind {
+  LOVE
+  FIRE
+  STAR
+  CHEER
+}
+
+model Profile {
+  accountId    String        @id @db.Uuid
+  collegeId    String        @db.Uuid
+  displayName  String        @db.VarChar(60)
+  department   String        @default("") @db.VarChar(80)
+  branch       String?       @db.VarChar(80)
+  programme    Programme?
+  semester     Int?
+  updatedAt    DateTime      @updatedAt
+  achievements Achievement[]
+
+  @@index([collegeId])
+}
+
+model Achievement {
+  id         String              @id @default(uuid()) @db.Uuid
+  collegeId  String              @db.Uuid
+  author     Profile             @relation(fields: [authorId], references: [accountId], onDelete: Cascade)
+  authorId   String              @db.Uuid
+  category   AchievementCategory
+  title      String              @db.VarChar(120)
+  detail     String?             @db.VarChar(1000)
+  achievedOn DateTime            @db.Date
+  createdAt  DateTime            @default(now())
+  reactions  Reaction[]
+
+  @@index([collegeId, createdAt])
+}
+
+model Reaction {
+  achievement   Achievement  @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  achievementId String       @db.Uuid
+  accountId     String       @db.Uuid
+  kind          ReactionKind
+
+  @@id([achievementId, accountId, kind])
+}
