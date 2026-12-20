@@ -16,6 +16,7 @@ import NewThreadPage from './features/discussions/NewThreadPage';
 import ThreadPage from './features/discussions/ThreadPage';
 import CoursePage from './pages/Course';
 import Courses from './pages/Courses';
+import CalendarPage from './pages/Calendar';
 import NotFound from './pages/NotFound';
 import RouteError from './pages/RouteError';
 
@@ -34,6 +35,7 @@ export const router = createBrowserRouter([
       { path: 'discuss/new', Component: NewThreadPage },
       { path: 'discuss/:id', Component: ThreadPage },
       { path: 'tools', Component: Tools },
+      { path: 'calendar', Component: CalendarPage },
       { path: 'achievements', Component: AchievementsPage },
       { path: 'mine', Component: MyFiles },
       { path: 'upload', Component: Upload },

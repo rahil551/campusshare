@@ -33,7 +33,8 @@ export function useExams(email: string | undefined) {
   );
   const remove = useCallback((id: string) => update((list) => list.filter((e) => e.id !== id)), [update]);
 
-  return { upcoming, add, remove };
+  // items: every saved exam, past ones too (the Calendar shows them).
+  return { items, upcoming, add, remove };
 }
 
 // 0 today, 1 tomorrow, ...

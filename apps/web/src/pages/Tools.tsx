@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import PageHeader from '../components/PageHeader';
-import { ArrowRightIcon, MedalIcon } from '../components/icons';
+import { ArrowRightIcon, CalendarIcon, MedalIcon } from '../components/icons';
 import { useCollegeName } from '../college';
 import { ui } from '../ui';
 
@@ -12,6 +12,13 @@ const TOOLS = [
     description: 'Hackathon wins, papers, sports and more from students at your college, one card at a time.',
     icon: MedalIcon,
     tone: 'bg-emerald text-emerald-ink',
+  },
+  {
+    to: '/calendar',
+    title: 'Calendar',
+    description: 'Your exams by month: the official dates for your courses, and the ones you added.',
+    icon: CalendarIcon,
+    tone: 'bg-mint text-emerald-ink',
   },
 ];
 

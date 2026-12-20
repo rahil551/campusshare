@@ -234,6 +234,18 @@ Each step is one commit, so `git log` shows the same story.
       record plus any course code that has files.
     - With eight menu items, the items are a little narrower from 1280 px up so the menu, Upload and your
       initials still fit on one row.
+24. **Study sessions removed, Courses for your year, Calendar in Tools** (20 Dec 2026):
+    - **Study sessions are gone** (steps 20 and 21 added them): no Study session post type, filter
+      or sample posts in Discussions, no date, time and place fields on New post, no Join button, and
+      no next-session card on Home. Discussions and announcements are unchanged. The backend no
+      longer needs the session routes.
+    - **Courses shows only your year**: the courses for the programme and year in Profile. Without
+      them (or for teachers) every course is shown; students get a note to set them in Profile.
+    - **Calendar** (`/calendar`, a card in Tools): a month view of your exams: the official exam dates
+      for your courses (black) and the dates you added yourself (green; **Add exam date** uses Home's
+      exam form). A date already on the course timetable shows once. Click a day to see its exams, or
+      use the arrow keys (Home/End for the week); **Coming up** lists the next five. Day buttons are at
+      least 44 px wide on a 375 px phone.
 
 ## Connecting the real backend
 
@@ -256,7 +268,6 @@ and no real sign-in. What exists on `dev` and what's missing:
 | Library | `GET /api/files/public?q=&subject=&year=&pastPapersOnly=&sort=downloads\|newest`, each file with `downloads` (last 7 days); `GET /api/files/public/stats` for past papers added this week | file-svc `GET /files/public`, but no `q` text search, no type filter, no sort and no download counts per file |
 | File type | `docType` (`END_SEM`, `MID_SEM`, `NOTES`, `OTHER`) on upload and on every file | Missing |
 | Revise with AI | `POST /api/files/:id/revise` -> `{ summary, keyPoints, questions }` | Missing (the app shows sample text) |
-| Study sessions | `startsAt`, `place` on a discussion post; `PUT`/`DELETE /api/discussions/:id/going` | Missing (no discussions service yet) |
 | My files | `GET /api/files/mine` | Yes |
 | File page | `GET /api/files/:id` | Yes, but the response has no `ownerId` or owner name, which the page needs to show "Uploaded by" and the owner buttons |
 | Upload | `POST /api/files` then `PUT` to `uploadUrl` then `POST /api/files/:id/complete` | Yes. It also needs a `university` field. |

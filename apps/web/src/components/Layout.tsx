@@ -19,7 +19,7 @@ const links: { to: string; label: string; end?: boolean; alsoFor?: string[] }[] 
   { to: '/crunch', label: 'Exam Crunch' },
   { to: '/revise', label: 'Revise' },
   { to: '/discuss', label: 'Discussions' },
-  { to: '/tools', label: 'Tools', alsoFor: ['/achievements'] },
+  { to: '/tools', label: 'Tools', alsoFor: ['/achievements', '/calendar'] },
   { to: '/mine', label: 'My files' },
 ];
 
