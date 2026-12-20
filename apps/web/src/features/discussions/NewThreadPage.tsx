@@ -26,7 +26,7 @@ type Errors = Partial<Record<Field, string>>;
 const KINDS: ThreadKind[] = ['DISCUSSION', 'ANNOUNCEMENT'];
 
 const HINTS: Record<ThreadKind, string> = {
-  DISCUSSION: 'About one course: ask something or share a resource.',
+  DISCUSSION: 'Ask something or share a resource. Add a course code to show it on that course too.',
   ANNOUNCEMENT: 'For everyone. Pinned at the top of the board.',
 };
 
@@ -61,8 +61,7 @@ export default function NewThreadPage() {
     const code = courseCode.trim().toUpperCase();
     const next: Errors = {};
     // Discussions need a course; for an announcement it's optional.
-    if (!code && !announcement) next.courseCode = 'Enter the course code.';
-    else if (code && !COURSE_CODE.test(code)) next.courseCode = 'Use a course code like CS301: 2 to 4 letters, then 3 digits.';
+    if (code && !COURSE_CODE.test(code)) next.courseCode = 'Use a course code like CS301: 2 to 4 letters, then 3 digits.';
     if (!title.trim()) next.title = 'Give it a title.';
     setErrors(next);
     const first = FIELD_ORDER.find((f) => next[f.field]);
@@ -142,7 +141,7 @@ export default function NewThreadPage() {
 
         <div className="space-y-1.5">
           <label htmlFor="d-course" className={ui.label}>
-            Course code{announcement && <span className="font-medium text-muted"> (optional: leave empty for the whole college)</span>}
+            Course code <span className="font-medium text-muted">(optional: leave empty for the whole college)</span>
           </label>
           <input
             id="d-course"

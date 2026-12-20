@@ -1,9 +1,16 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isTeacher, type AuthUser } from '../auth/jwt.guard.js';
 import type { CreateThreadDto, ListThreadsQuery } from './threads.dto.js';
 
 const PAGE = 20;
+
+// Who may delete a post: its author; an admin (anything); faculty/staff (students' posts only).
+function canModerate(user: AuthUser, authorId: string, authorRole: string): boolean {
+  if (authorId === user.id) return true;
+  if (user.role === 'ADMIN') return true;
+  return isTeacher(user) && authorRole === 'STUDENT';
+}
 
 type Author = { id: string; role: string; isYou: boolean };
 const author = (id: string, role: string, user: AuthUser): Author => ({ id, role, isYou: id === user.id });
@@ -51,7 +58,7 @@ function reply(r: ReplyRow, user: AuthUser) {
     createdAt: r.createdAt.toISOString(),
     editedAt: r.editedAt?.toISOString() ?? null,
     canEdit: r.authorId === user.id,
-    canDelete: r.authorId === user.id || isTeacher(user),
+    canDelete: canModerate(user, r.authorId, r.authorRole),
   };
 }
 
@@ -82,9 +89,6 @@ export class ThreadsService {
   async create(user: AuthUser, dto: CreateThreadDto) {
     if (dto.kind === 'ANNOUNCEMENT' && !isTeacher(user)) {
       throw new ForbiddenException('Only faculty can post announcements');
-    }
-    if (dto.kind === 'DISCUSSION' && !dto.courseCode) {
-      throw new BadRequestException('A discussion needs a course code');
     }
     const t = await this.prisma.thread.create({
       data: {
@@ -118,13 +122,13 @@ export class ThreadsService {
       ...summary(t, user),
       body: t.body,
       replies: t.replies.map((r) => reply(r, user)),
-      canDelete: t.authorId === user.id || isTeacher(user),
+      canDelete: canModerate(user, t.authorId, t.authorRole),
     };
   }
 
   async remove(user: AuthUser, id: string) {
     const t = await this.findThread(user, id);
-    if (t.authorId !== user.id && !isTeacher(user)) throw new ForbiddenException();
+    if (!canModerate(user, t.authorId, t.authorRole)) throw new ForbiddenException();
     await this.prisma.thread.delete({ where: { id: t.id } });
   }
 
@@ -158,7 +162,7 @@ export class ThreadsService {
 
   async removeReply(user: AuthUser, id: string) {
     const r = await this.findReply(user, id);
-    if (r.authorId !== user.id && !isTeacher(user)) throw new ForbiddenException();
+        if (!canModerate(user, r.authorId, r.authorRole)) throw new ForbiddenException();
     await this.prisma.reply.delete({ where: { id: r.id } });
   }
 }
