@@ -13,7 +13,7 @@ export const COURSE_CODE = /^[A-Z]{2,4}\d{3}$/;
 // A course in the list, with what students can find there.
 export type CourseSummary = Course & {
   fileCount: number; // files the student can see
-  discussionCount: number; // discussions and study sessions
+  discussionCount: number; // discussions (not announcements)
 };
 
 function collegeId(): string {

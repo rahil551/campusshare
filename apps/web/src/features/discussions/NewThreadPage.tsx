@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { BODY_MAX, COURSE_CODE, DiscussionError, PLACE_MAX, TITLE_MAX } from '../../api/discussions';
-import { localDate } from '../../localList';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { BODY_MAX, COURSE_CODE, DiscussionError, TITLE_MAX } from '../../api/discussions';
 import PageHeader from '../../components/PageHeader';
 import { ArrowLeftIcon } from '../../components/icons';
 import { useCollegeName } from '../../college';
@@ -13,29 +12,24 @@ import { useCreateThread } from './api';
 import { KIND } from './labels';
 import { readPrefill } from './prefill';
 
-type Field = 'courseCode' | 'date' | 'time' | 'place' | 'title';
+type Field = 'courseCode' | 'title';
 
 // Focus goes to the first field with a problem, in the order they appear.
 const FIELD_ORDER: { field: Field; id: string }[] = [
   { field: 'courseCode', id: 'd-course' },
-  { field: 'date', id: 'd-date' },
-  { field: 'time', id: 'd-time' },
-  { field: 'place', id: 'd-place' },
   { field: 'title', id: 'd-title' },
 ];
 type Errors = Partial<Record<Field, string>>;
 
-const KINDS: ThreadKind[] = ['DISCUSSION', 'SESSION', 'ANNOUNCEMENT'];
+const KINDS: ThreadKind[] = ['DISCUSSION', 'ANNOUNCEMENT'];
 
 const HINTS: Record<ThreadKind, string> = {
   DISCUSSION: 'About one course: ask something or share a resource.',
-  SESSION: 'A time and place to study one course together. Others can join.',
   ANNOUNCEMENT: 'For everyone. Pinned at the top of the board.',
 };
 
 const PLACEHOLDERS: Record<ThreadKind, string> = {
   DISCUSSION: 'Why does SJF need to know burst times in advance?',
-  SESSION: 'DBMS past papers group',
   ANNOUNCEMENT: 'Extra class on Thursday at 4 pm',
 };
 
@@ -45,19 +39,12 @@ export default function NewThreadPage() {
   const collegeName = useCollegeName();
   const create = useCreateThread();
 
-  // Anyone can post any type. /discuss/new?type=session opens with Study session chosen.
-  const [params] = useSearchParams();
+  // Anyone can post either type.
   // "Ask for it" from the Library opens with the course code and a title filled in.
   const location = useLocation();
   const [prefill] = useState(() => readPrefill(location.state));
-  const [kind, setKind] = useState<ThreadKind>(params.get('type') === 'session' ? 'SESSION' : 'DISCUSSION');
+  const [kind, setKind] = useState<ThreadKind>('DISCUSSION');
   const announcement = kind === 'ANNOUNCEMENT';
-  const isSession = kind === 'SESSION';
-  const today = localDate();
-
-  const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
-  const [place, setPlace] = useState('');
 
   const [courseCode, setCourseCode] = useState(prefill.courseCode);
   const [title, setTitle] = useState(prefill.title);
@@ -68,21 +55,9 @@ export default function NewThreadPage() {
     e.preventDefault();
     const code = courseCode.trim().toUpperCase();
     const next: Errors = {};
-    // Discussions and sessions need a course; for an announcement it's optional.
+    // Discussions need a course; for an announcement it's optional.
     if (!code && !announcement) next.courseCode = 'Enter the course code.';
     else if (code && !COURSE_CODE.test(code)) next.courseCode = 'Use a course code like CS301: 2 to 4 letters, then 3 digits.';
-    let startsAt: string | undefined;
-    if (isSession) {
-      if (!date) next.date = 'Pick the date.';
-      else if (date < today) next.date = "The date can't be in the past.";
-      if (!time) next.time = 'Pick the time.';
-      if (date && time && !next.date) {
-        const when = new Date(`${date}T${time}`);
-        if (when.getTime() <= Date.now()) next.time = 'Pick a time later than now.';
-        else startsAt = when.toISOString();
-      }
-      if (!place.trim()) next.place = 'Say where, e.g. Library room 2.';
-    }
     if (!title.trim()) next.title = 'Give it a title.';
     setErrors(next);
     const first = FIELD_ORDER.find((f) => next[f.field]);
@@ -96,8 +71,6 @@ export default function NewThreadPage() {
         courseCode: code || undefined,
         title: title.trim(),
         body: body.trim(),
-        startsAt,
-        place: isSession ? place.trim() : undefined,
       },
       {
         onSuccess: ({ id }) => {
@@ -185,80 +158,6 @@ export default function NewThreadPage() {
             </p>
           )}
         </div>
-
-        {isSession && (
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label htmlFor="d-date" className={ui.label}>
-                Date
-              </label>
-              <input
-                id="d-date"
-                type="date"
-                min={today}
-                value={date}
-                onChange={(e) => {
-                  setDate(e.target.value);
-                  setErrors((x) => ({ ...x, date: undefined, time: undefined }));
-                }}
-                aria-invalid={errors.date ? true : undefined}
-                aria-describedby={errors.date ? 'd-date-error' : undefined}
-                className={ui.input}
-              />
-              {errors.date && (
-                <p id="d-date-error" className={ui.error}>
-                  {errors.date}
-                </p>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="d-time" className={ui.label}>
-                Time
-              </label>
-              <input
-                id="d-time"
-                type="time"
-                value={time}
-                onChange={(e) => {
-                  setTime(e.target.value);
-                  setErrors((x) => ({ ...x, time: undefined }));
-                }}
-                aria-invalid={errors.time ? true : undefined}
-                aria-describedby={errors.time ? 'd-time-error' : undefined}
-                className={ui.input}
-              />
-              {errors.time && (
-                <p id="d-time-error" className={ui.error}>
-                  {errors.time}
-                </p>
-              )}
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="d-place" className={ui.label}>
-                Place
-              </label>
-              <input
-                id="d-place"
-                value={place}
-                maxLength={PLACE_MAX}
-                onChange={(e) => {
-                  setPlace(e.target.value);
-                  setErrors((x) => ({ ...x, place: undefined }));
-                }}
-                placeholder="Library room 2"
-                autoComplete="off"
-                aria-invalid={errors.place ? true : undefined}
-                aria-describedby={errors.place ? 'd-place-error' : undefined}
-                className={ui.input}
-              />
-              {errors.place && (
-                <p id="d-place-error" className={ui.error}>
-                  {errors.place}
-                </p>
-              )}
-            </div>
-          </div>
-        )}
 
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between gap-3">

@@ -95,9 +95,8 @@ export type NewAchievement = {
 export type Role = Profile['role'];
 
 // DISCUSSION: anyone, about one course (it has a course code).
-// SESSION: a study session for one course, with a time and place that people can join.
-// ANNOUNCEMENT: anyone, for everyone, pinned at the top of the board.
-export type ThreadKind = 'DISCUSSION' | 'SESSION' | 'ANNOUNCEMENT';
+// ANNOUNCEMENT: anyone, for everyone (or one course), pinned at the top of the board.
+export type ThreadKind = 'DISCUSSION' | 'ANNOUNCEMENT';
 
 // A course's official exam, published by the college (not a student's own reminder).
 export type CourseExam = {
@@ -120,14 +119,6 @@ export type Course = {
   exam: CourseExam | null;
 };
 
-// The extra details of a study session.
-export type SessionInfo = {
-  startsAt: string; // ISO
-  place: string;
-  going: number; // how many people joined, you included
-  goingMine: boolean;
-};
-
 export type PostAuthor = {
   name: string;
   role: Role;
@@ -137,10 +128,9 @@ export type PostAuthor = {
 export type ThreadSummary = {
   id: string;
   kind: ThreadKind;
-  courseCode: string | null; // discussions and sessions; optional for announcements
+  courseCode: string | null; // required for discussions; optional for announcements
   title: string;
   excerpt: string;
-  session: SessionInfo | null; // study sessions only
   author: PostAuthor;
   createdAt: string;
   lastActivityAt: string;
@@ -161,14 +151,11 @@ export type Thread = ThreadSummary & {
   body: string;
   replies: Reply[]; // oldest first
   canDelete: boolean; // the author, or a teacher (moderation); decided by the server
-  canJoin: boolean; // a study session that hasn't started yet
 };
 
 export type NewThread = {
   kind: ThreadKind;
-  courseCode?: string; // required for discussions and sessions, optional for announcements
+  courseCode?: string; // required for discussions, optional for announcements
   title: string;
   body: string;
-  startsAt?: string; // sessions only: ISO, in the future
-  place?: string; // sessions only
 };

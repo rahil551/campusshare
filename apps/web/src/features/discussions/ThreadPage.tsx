@@ -4,14 +4,12 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { BODY_MAX, DiscussionError } from '../../api/discussions';
 import EmptyState from '../../components/EmptyState';
 import LoadError from '../../components/LoadError';
-import { ArrowLeftIcon, ClockIcon, MapPinIcon, MessageIcon, PencilIcon, TrashIcon, UsersIcon } from '../../components/icons';
-import { formatWhen } from '../../format';
+import { ArrowLeftIcon, MessageIcon, PencilIcon, TrashIcon } from '../../components/icons';
 import { useToast } from '../../toast';
 import { ui } from '../../ui';
 import type { Reply, Thread } from '../../types';
 import { useCreateReply, useDeleteReply, useDeleteThread, useThread, useUpdateReply } from './api';
 import AuthorLine from './AuthorLine';
-import JoinButton from './JoinButton';
 import { chipBase, KIND } from './labels';
 
 function errorText(error: unknown, fallback: string): string {
@@ -123,29 +121,6 @@ function ThreadView({ thread: t }: { thread: Thread }) {
         <div className="mt-4">
           <AuthorLine author={t.author} at={t.createdAt} />
         </div>
-        {t.session && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border-[1.5px] border-emerald-ink bg-mint p-4 text-emerald-ink">
-            <ul className="space-y-1 font-bold">
-              <li className="flex items-center gap-2">
-                <ClockIcon className="h-5 w-5" />
-                <time dateTime={t.session.startsAt}>{formatWhen(t.session.startsAt)}</time>
-              </li>
-              <li className="flex items-center gap-2">
-                <MapPinIcon className="h-5 w-5 shrink-0" />
-                <span className="wrap-anywhere">{t.session.place}</span>
-              </li>
-              <li className="flex items-center gap-2 tabular-nums">
-                <UsersIcon className="h-5 w-5" />
-                {t.session.going} going
-              </li>
-            </ul>
-            {t.canJoin ? (
-              <JoinButton threadId={t.id} title={t.title} session={t.session} />
-            ) : (
-              <p className="text-sm font-bold">This session has started or ended.</p>
-            )}
-          </div>
-        )}
         {t.body && <p className="mt-5 text-[17px] leading-relaxed whitespace-pre-wrap wrap-anywhere">{t.body}</p>}
 
         {t.canDelete && (

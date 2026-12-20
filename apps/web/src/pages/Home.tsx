@@ -7,11 +7,10 @@ import ExamsDialog from '../components/ExamsDialog';
 import { FireIcon, PinIcon, PlusIcon } from '../components/icons';
 import { ordinal, programmeLabel, yearOfStudy } from '../audience';
 import { daysUntil, formatExamDate, formatTime, useExams } from '../exams';
-import { formatWhen, timeAgo } from '../format';
+import { timeAgo } from '../format';
 import { useRevise } from '../revise';
 import { ui } from '../ui';
-import { useThreads, useUpcomingSessions } from '../features/discussions/api';
-import JoinButton from '../features/discussions/JoinButton';
+import { useThreads } from '../features/discussions/api';
 import { roleBadge } from '../features/discussions/labels';
 import type { Profile } from '../types';
 
@@ -72,7 +71,6 @@ export default function Home() {
         <CrunchCard />
         <div className="grid content-start gap-5">
           <AnnouncementCard />
-          <SessionCard />
         </div>
       </div>
 
@@ -309,48 +307,6 @@ function AnnouncementCard() {
             Go to Discussions
           </Link>
         </p>
-      )}
-    </section>
-  );
-}
-
-function SessionCard() {
-  const sessions = useUpcomingSessions();
-  const next = sessions.data?.[0];
-
-  if (sessions.isPending) return <div className={`h-40 ${ui.skeleton}`} aria-busy="true" aria-label="Loading study sessions" />;
-
-  return (
-    <section aria-label="Next study session" className={`p-6 ${ui.card}`}>
-      {next && next.session ? (
-        <>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="rounded-full border-[1.5px] border-emerald-ink bg-mint px-2.5 py-0.5 text-xs font-bold text-emerald-ink">
-              Study session
-            </span>
-            <p className="text-[13px] text-muted">
-              <time dateTime={next.session.startsAt}>{formatWhen(next.session.startsAt)}</time> · {next.session.place}
-            </p>
-          </div>
-          <h2 className="mt-3 text-lg leading-snug font-extrabold wrap-anywhere">
-            <Link to={`/discuss/${next.id}`} className={`rounded hover:underline ${ui.focus}`}>
-              {next.title}
-            </Link>
-          </h2>
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="text-[13px] text-muted tabular-nums">{next.session.going} going</p>
-            <JoinButton threadId={next.id} title={next.title} session={next.session} small />
-          </div>
-        </>
-      ) : (
-        <>
-          <p className="font-extrabold">No study sessions planned</p>
-          <p className="mt-1 text-sm text-muted">Pick a time and place, and others can join you.</p>
-          <Link to="/discuss/new?type=session" className={`mt-4 ${ui.outline}`}>
-            <PlusIcon className="h-4 w-4" />
-            Plan a session
-          </Link>
-        </>
       )}
     </section>
   );

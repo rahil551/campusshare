@@ -8,8 +8,6 @@ import {
   deleteThread,
   getThread,
   listThreads,
-  listUpcomingSessions,
-  setGoing,
   updateReply,
 } from '../../api/discussions';
 import type { ThreadFilters } from '../../api/discussions';
@@ -63,9 +61,3 @@ export const useDeleteReply = () =>
   useRefreshAfter((v: { threadId: string; replyId: string }) => deleteReply(v.threadId, v.replyId));
 export const useUpdateReply = () =>
   useRefreshAfter((v: { threadId: string; replyId: string; body: string }) => updateReply(v.threadId, v.replyId, v.body));
-
-export function useUpcomingSessions() {
-  return useQuery({ queryKey: ['discussions', 'sessions'], queryFn: listUpcomingSessions });
-}
-
-export const useSetGoing = () => useRefreshAfter((v: { threadId: string; on: boolean }) => setGoing(v.threadId, v.on));

@@ -3,7 +3,6 @@ import type { Role, ThreadKind } from '../../types';
 
 export const KIND: Record<ThreadKind, { label: string; chip: string }> = {
   DISCUSSION: { label: 'Discussion', chip: 'border-ink bg-mist text-ink' },
-  SESSION: { label: 'Study session', chip: 'border-emerald-ink bg-mint text-emerald-ink' },
   ANNOUNCEMENT: { label: 'Announcement', chip: 'border-ink bg-ink text-white' },
 };
 

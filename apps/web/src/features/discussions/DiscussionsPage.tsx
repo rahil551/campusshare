@@ -16,7 +16,6 @@ type Show = NonNullable<ThreadFilters['show']>;
 const SHOWS: { value: Show; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'discussions', label: 'Discussions' },
-  { value: 'sessions', label: 'Study sessions' },
   { value: 'announcements', label: 'Announcements' },
 ];
 
@@ -118,9 +117,7 @@ export default function DiscussionsPage() {
                 ? 'Try another word.'
                 : show === 'announcements'
                   ? 'No announcements yet.'
-                  : show === 'sessions'
-                    ? 'No study sessions yet.'
-                    : 'No discussions yet.'}
+                  : 'No discussions yet.'}
             </EmptyState>
           ) : (
             <EmptyState
