@@ -204,7 +204,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             </div>
             {LIVE && (
               <p className={ui.hint}>
-                These details are saved on this device for now. Your account itself comes from your
+                These details are saved to your CampusShare account. Your account itself comes from your
                 college Google sign-in.
               </p>
             )}
