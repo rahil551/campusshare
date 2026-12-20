@@ -171,6 +171,8 @@ export default function Upload() {
     subject: subject || 'Subject',
     courseCode: courseCode.trim().toUpperCase() || 'CODE',
     year: year ? Number(year) : openedAt.getFullYear(),
+    // No tag on the preview until a type is picked.
+    docType: docType || ('OTHER' as const),
     ownerName: me.data?.displayName ?? 'You',
     sizeBytes: file?.size ?? 0,
     createdAt: openedAt.toISOString(),

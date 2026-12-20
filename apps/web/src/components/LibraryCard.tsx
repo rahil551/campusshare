@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import type { CrunchItem } from '../types';
 import { formatSize } from '../format';
-import { fileKind, subjectTone } from '../styles';
+import { docTypeLabel, fileKind, subjectTone } from '../styles';
+import { isPastPaper } from '../api/files';
 import { isRestricted } from '../audience';
 import { useDownload } from '../download';
 import { ui } from '../ui';
@@ -11,7 +12,18 @@ import { DownloadIcon, FireIcon } from './icons';
 
 type CardFile = Pick<
   CrunchItem,
-  'id' | 'title' | 'subject' | 'courseCode' | 'year' | 'ownerName' | 'sizeBytes' | 'originalName' | 'visibility' | 'audience' | 'downloads'
+  | 'id'
+  | 'title'
+  | 'subject'
+  | 'courseCode'
+  | 'year'
+  | 'docType'
+  | 'ownerName'
+  | 'sizeBytes'
+  | 'originalName'
+  | 'visibility'
+  | 'audience'
+  | 'downloads'
 >;
 
 // One file in the Library grid: coloured subject strip, details, downloads this week,
@@ -32,9 +44,21 @@ export default function LibraryCard({ file, preview = false }: { file: CardFile;
       </div>
 
       <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <p className="text-[13px] font-bold text-muted">
-          {file.courseCode} · {file.year}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="text-[13px] font-bold text-muted">
+            {file.courseCode} · {file.year}
+          </p>
+          {/* Past papers get a filled tag so they stand out while scrolling; "Other" gets none. */}
+          {file.docType !== 'OTHER' && (
+            <span
+              className={`rounded-full border-[1.5px] border-ink px-2 py-px text-[11px] font-bold ${
+                isPastPaper(file) ? 'bg-ink text-white' : 'bg-white text-ink'
+              }`}
+            >
+              {docTypeLabel(file.docType)}
+            </span>
+          )}
+        </div>
         <h2 className="mt-1 text-lg leading-snug font-extrabold wrap-anywhere">
           {preview ? (
             file.title
