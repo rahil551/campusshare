@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { countNewPastPapers, listPublicFiles } from '../api/files';
+import { getMe } from '../api/me';
 import type { PublicFilters } from '../api/files';
 import { YEARS } from '../constants';
 import LibraryCard from '../components/LibraryCard';
@@ -9,12 +10,24 @@ import LoadError from '../components/LoadError';
 import PageHeader from '../components/PageHeader';
 import EmptyState from '../components/EmptyState';
 import Select from '../components/Select';
-import { BookIcon, FileIcon, SearchIcon, UploadIcon } from '../components/icons';
+import { BookIcon, CalendarIcon, FileIcon, MessageIcon, SearchIcon, UploadIcon } from '../components/icons';
+import { daysUntil, useExams } from '../exams';
+import { askTitle, courseCodeIn, NEW_POST_PATH } from '../features/discussions/prefill';
+import type { NewPostPrefill } from '../features/discussions/prefill';
 import { useDebouncedValue } from '../hooks';
 import { useCollegeName } from '../college';
 import { ui } from '../ui';
 
 type Sort = NonNullable<PublicFilters['sort']>;
+
+// The exam banner shows for an exam this many days away or closer (same as Home).
+const EXAM_SOON_DAYS = 14;
+
+function whenLabel(days: number): string {
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  return `in ${days} days`;
+}
 
 const chip = (selected: boolean) =>
   `flex min-h-11 items-center rounded-full border-[1.5px] border-ink px-4 text-sm font-bold whitespace-nowrap tabular-nums transition-colors ${ui.focus} ${
@@ -42,6 +55,32 @@ export default function Library() {
   });
   const newPastPapers = useQuery({ queryKey: ['files', 'new-past-papers'], queryFn: countNewPastPapers });
 
+  // The student's next exam (dates they added on Home) and the past papers for its course.
+  const me = useQuery({ queryKey: ['me'], queryFn: getMe });
+  const exams = useExams(me.data?.email);
+  const nextExam = exams.upcoming[0];
+  const examSoon = nextExam !== undefined && daysUntil(nextExam) <= EXAM_SOON_DAYS;
+  const pastPapers = useQuery({
+    queryKey: ['files', 'public', { q: '', year: '', pastPapersOnly: true, sort: 'downloads' }],
+    queryFn: () => listPublicFiles({ pastPapersOnly: true, sort: 'downloads' }),
+    enabled: examSoon,
+  });
+  const examPapers = examSoon ? (pastPapers.data ?? []).filter((f) => f.courseCode === nextExam.courseCode).length : 0;
+  const showingExamPapers = examSoon && q.trim().toUpperCase() === nextExam.courseCode && pastPapersOnly && !subject && !year;
+
+  function showExamPapers() {
+    if (!nextExam) return;
+    setQ(nextExam.courseCode);
+    setSubject('');
+    setYear('');
+    setPastPapersOnly(true);
+  }
+
+  // "Ask for it in Discussions", filled in from what the student was looking for.
+  function askState(courseCode: string, title: string): NewPostPrefill {
+    return { courseCode, title };
+  }
+
   const all = useMemo(() => data ?? [], [data]);
   const subjects = useMemo(() => {
     const counts = new Map<string, number>();
@@ -65,13 +104,56 @@ export default function Library() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageHeader title="Library" description={`Notes and past papers shared by students at ${collegeName}.`} />
-        {fresh > 0 && (
+        {!examSoon && fresh > 0 && (
           <p className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-emerald-ink bg-mint px-3.5 py-1.5 text-sm font-bold text-emerald-ink tabular-nums">
             <FileIcon className="h-4 w-4" />
             {fresh} past {fresh === 1 ? 'paper' : 'papers'} added this week
           </p>
         )}
       </div>
+
+      {examSoon && (
+        <section
+          aria-label="Your next exam"
+          className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-[20px] border-[1.5px] border-ink bg-mint p-4 text-emerald-ink sm:px-5"
+        >
+          <p className="flex min-w-0 items-start gap-3">
+            <CalendarIcon className="mt-0.5 h-5 w-5 shrink-0" />
+            <span>
+              <span className="font-extrabold">{nextExam.name || nextExam.courseCode}</span>{' '}
+              {whenLabel(daysUntil(nextExam))}
+              <span aria-hidden="true"> · </span>
+              <span className="sr-only">. </span>
+              {pastPapers.isPending ? (
+                'Finding past papers…'
+              ) : examPapers > 0 ? (
+                <span className="tabular-nums">
+                  {examPapers} past {examPapers === 1 ? 'paper' : 'papers'} for {nextExam.courseCode}
+                </span>
+              ) : (
+                `No past papers for ${nextExam.courseCode} yet`
+              )}
+            </span>
+          </p>
+          {!pastPapers.isPending &&
+            (examPapers > 0 ? (
+              !showingExamPapers && (
+                <button type="button" onClick={showExamPapers} className={`${ui.buttonSmall} bg-ink text-white hover:bg-ink/85`}>
+                  Show them
+                </button>
+              )
+            ) : (
+              <Link
+                to={NEW_POST_PATH}
+                state={askState(nextExam.courseCode, `Looking for past papers: ${nextExam.courseCode}`)}
+                className={`${ui.buttonSmall} bg-ink text-white hover:bg-ink/85`}
+              >
+                <MessageIcon className="h-4 w-4" />
+                Ask for them
+              </Link>
+            ))}
+        </section>
+      )}
 
       <form role="search" onSubmit={(e) => e.preventDefault()} className="mt-6 space-y-4">
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_11rem_16rem]">
@@ -175,12 +257,22 @@ export default function Library() {
               icon={<SearchIcon className="h-6 w-6" />}
               title="No files match"
               action={
-                <button type="button" onClick={clearFilters} className={ui.outline}>
-                  Clear search and filters
-                </button>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <Link
+                    to={NEW_POST_PATH}
+                    state={askState(courseCodeIn(search), askTitle({ search, subject, year, pastPapersOnly }))}
+                    className={ui.primary}
+                  >
+                    <MessageIcon className="h-5 w-5" />
+                    Ask for it in Discussions
+                  </Link>
+                  <button type="button" onClick={clearFilters} className={ui.outline}>
+                    Clear search and filters
+                  </button>
+                </div>
               }
             >
-              Try another word, subject or year.
+              Try another word, subject or year, or ask your classmates if anyone has it.
             </EmptyState>
           ) : (
             <EmptyState

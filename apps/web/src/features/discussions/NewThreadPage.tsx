@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { BODY_MAX, COURSE_CODE, DiscussionError, PLACE_MAX, TITLE_MAX } from '../../api/discussions';
 import { localDate } from '../../localList';
 import PageHeader from '../../components/PageHeader';
@@ -11,6 +11,7 @@ import { ui } from '../../ui';
 import type { ThreadKind } from '../../types';
 import { useCreateThread } from './api';
 import { KIND } from './labels';
+import { readPrefill } from './prefill';
 
 type Field = 'courseCode' | 'date' | 'time' | 'place' | 'title';
 
@@ -46,6 +47,9 @@ export default function NewThreadPage() {
 
   // Anyone can post any type. /discuss/new?type=session opens with Study session chosen.
   const [params] = useSearchParams();
+  // "Ask for it" from the Library opens with the course code and a title filled in.
+  const location = useLocation();
+  const [prefill] = useState(() => readPrefill(location.state));
   const [kind, setKind] = useState<ThreadKind>(params.get('type') === 'session' ? 'SESSION' : 'DISCUSSION');
   const announcement = kind === 'ANNOUNCEMENT';
   const isSession = kind === 'SESSION';
@@ -55,8 +59,8 @@ export default function NewThreadPage() {
   const [time, setTime] = useState('');
   const [place, setPlace] = useState('');
 
-  const [courseCode, setCourseCode] = useState('');
-  const [title, setTitle] = useState('');
+  const [courseCode, setCourseCode] = useState(prefill.courseCode);
+  const [title, setTitle] = useState(prefill.title);
   const [body, setBody] = useState('');
   const [errors, setErrors] = useState<Errors>({});
 
