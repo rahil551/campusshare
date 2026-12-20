@@ -211,6 +211,19 @@ Each step is one commit, so `git log` shows the same story.
       checked, since one course has many different notes.
     - The mockups' wording was kept truthful on purpose: no invented page counts, "S3 storage" rather
       than "Amazon S3" until production storage is confirmed, real counts, and line icons, not emoji.
+22. **Course page** (`/courses/CS301`, from the team's design of 20 Dec 2026):
+    - Header with the subject, course name, programme and year, teacher, file and discussion counts,
+      students, and the official exam as "End-sem in 5 days · Fri 25 Dec".
+    - Tabs (arrow keys move between them): **Files** (each with Add to Revise), **Discussions** (with
+      "New post for CS301", filled in), **Announcements**, **Exam info** (date, time, room, syllabus).
+    - Side cards: the exam, the latest announcement and the latest discussion.
+    - Course details come from a new mock courses API (`src/api/courses.ts`, later `GET /api/courses/:code`);
+      files, discussions and "in N days" are counted from the real data. A course with files but no
+      record still gets a page, showing only what is known. Unknown codes show "Not found".
+    - Course codes now link here from Library cards, the file page and discussion pages.
+    - Announcements may name a course (optional; empty means the whole college), so a teacher can post
+      to one course.
+    - Fix: on phones the Library's year and sort boxes stack, so "Sort: Most downloaded" is no longer cut off.
 
 ## Connecting the real backend
 

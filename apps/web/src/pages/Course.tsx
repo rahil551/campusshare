@@ -164,7 +164,7 @@ export default function CoursePage() {
               <h2 id="exam-card-title" className="text-[13px] font-bold tracking-wider text-white/70 uppercase">
                 {EXAM_KIND[c.exam.kind]} exam
               </h2>
-              <p className="mt-2 text-xl leading-snug font-extrabold tabular-nums">{examWhen(c.exam)}</p>
+              <p className="mt-2 text-xl leading-snug font-extrabold">{examWhen(c.exam)}</p>
               {c.exam.notes && <p className="mt-2 text-white/85">{c.exam.notes}</p>}
             </section>
           )}
@@ -198,7 +198,7 @@ function CourseHeader({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${tone.pillBg} ${tone.pillText}`}>{c.subject}</span>
         {c.exam && days >= 0 && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-white px-3 py-1 text-[13px] font-bold text-ink tabular-nums">
+          <span className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-white px-3 py-1 text-[13px] font-bold text-ink">
             <CalendarIcon className="h-4 w-4" />
             {EXAM_KIND[c.exam.kind]} {inDays(days)} · {formatExamDate(c.exam.date)}
           </span>
@@ -210,7 +210,7 @@ function CourseHeader({
       <h1 className={`${c.name !== c.code ? 'mt-1.5' : 'mt-6'} text-[30px] leading-[1.06] font-extrabold tracking-tight wrap-anywhere sm:text-[40px]`}>
         {c.name}
       </h1>
-      <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-bold tabular-nums">
+      <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-bold">
         {c.teacher && (
           <li className="flex items-center gap-1.5">
             <UserIcon className="h-4 w-4" />
@@ -366,7 +366,7 @@ function ThreadsTab({
                 {t.title}
               </Link>
             </p>
-            <p className="mt-0.5 text-[13px] text-muted tabular-nums">
+            <p className="mt-0.5 text-[13px] text-muted">
               {t.author.name} · {timeAgo(t.createdAt)} · {t.replyCount} {t.replyCount === 1 ? 'reply' : 'replies'}
             </p>
           </li>
@@ -392,7 +392,7 @@ function ExamTab({ course: c }: { course: Course }) {
       {rows.map((r) => (
         <div key={r.label} className={r.label === 'Syllabus and format' ? 'sm:col-span-2' : ''}>
           <dt className="text-sm text-muted">{r.label}</dt>
-          <dd className="font-bold tabular-nums">{r.value}</dd>
+          <dd className="font-bold">{r.value}</dd>
         </div>
       ))}
     </dl>
@@ -417,7 +417,7 @@ function SideThread({ thread: t, tone }: { thread: ThreadSummary; tone: 'announc
         {KIND[t.kind].label}
       </span>
       <p className="mt-3 text-lg leading-snug font-extrabold wrap-anywhere">{t.title}</p>
-      <p className={`mt-1 text-[13px] tabular-nums ${announcement ? 'opacity-80' : 'text-muted'}`}>
+      <p className={`mt-1 text-[13px] ${announcement ? 'opacity-80' : 'text-muted'}`}>
         {t.author.name} · {announcement ? timeAgo(t.createdAt) : `${t.replyCount} ${t.replyCount === 1 ? 'reply' : 'replies'}`}
       </p>
     </Link>

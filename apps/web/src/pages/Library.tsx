@@ -171,7 +171,7 @@ export default function Library() {
               className={`${ui.inputBase} min-h-13 rounded-full py-3 pr-5 pl-12 text-base sm:text-[17px]`}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3 md:contents">
+          <div className="grid gap-3 sm:grid-cols-2 md:contents">
             <div>
               <label htmlFor="year" className="sr-only">
                 Year
