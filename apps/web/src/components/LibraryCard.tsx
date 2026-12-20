@@ -46,7 +46,18 @@ export default function LibraryCard({ file, preview = false }: { file: CardFile;
       <div className="flex flex-1 flex-col p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <p className="text-[13px] font-bold text-muted">
-            {file.courseCode} · {file.year}
+            {preview ? (
+              file.courseCode
+            ) : (
+              <Link
+                to={`/courses/${file.courseCode}`}
+                aria-label={`Course page for ${file.courseCode}`}
+                className={`relative z-10 rounded underline decoration-[1.5px] underline-offset-2 hover:text-ink ${ui.focus}`}
+              >
+                {file.courseCode}
+              </Link>
+            )}{' '}
+            · {file.year}
           </p>
           {/* Past papers get a filled tag so they stand out while scrolling; "Other" gets none. */}
           {file.docType !== 'OTHER' && (

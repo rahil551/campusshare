@@ -78,9 +78,7 @@ export default function FileDetail() {
 function FileCardLarge({ file, ready }: { file: CrunchItem; ready: boolean }) {
   const tone = subjectTone(file.subject);
   const download = useDownload(file.id);
-  const eyebrow = [file.courseCode, String(file.year), file.docType === 'OTHER' ? null : docTypeLabel(file.docType)]
-    .filter(Boolean)
-    .join(' · ');
+  const rest = [String(file.year), file.docType === 'OTHER' ? null : docTypeLabel(file.docType)].filter(Boolean).join(' · ');
 
   return (
     <article className="overflow-hidden rounded-[28px] border-[1.5px] border-ink bg-white">
@@ -89,7 +87,16 @@ function FileCardLarge({ file, ready }: { file: CrunchItem; ready: boolean }) {
           <span className={`rounded-full px-3 py-1 text-xs font-bold ${tone.pillBg} ${tone.pillText}`}>{file.subject}</span>
           <VisibilityChip access={file} />
         </div>
-        <p className="mt-6 text-[13px] font-extrabold tracking-wider uppercase opacity-90">{eyebrow}</p>
+        <p className="mt-6 text-[13px] font-extrabold tracking-wider uppercase opacity-90">
+          <Link
+            to={`/courses/${file.courseCode}`}
+            aria-label={`Course page for ${file.courseCode}`}
+            className={`rounded underline decoration-[1.5px] underline-offset-4 hover:decoration-2 ${ui.focus}`}
+          >
+            {file.courseCode}
+          </Link>{' '}
+          · {rest}
+        </p>
         <h1 className="mt-1.5 text-[30px] leading-[1.06] font-extrabold tracking-tight wrap-anywhere sm:text-[40px]">
           {file.title}
         </h1>

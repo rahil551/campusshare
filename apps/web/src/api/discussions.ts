@@ -81,6 +81,7 @@ function summarize(t: MockThread, viewer: Profile): ThreadSummary {
 
 export type ThreadFilters = {
   q?: string;
+  courseCode?: string; // exact course, e.g. CS301 (the course page)
   show?: 'all' | 'discussions' | 'sessions' | 'announcements';
 };
 
@@ -98,6 +99,7 @@ export async function listThreads(filters: ThreadFilters = {}): Promise<ThreadSu
           t.title.toLowerCase().includes(q) ||
           t.body.toLowerCase().includes(q) ||
           (t.courseCode ?? '').toLowerCase().includes(q)) &&
+        (!filters.courseCode || t.courseCode === filters.courseCode) &&
         (show !== 'discussions' || t.kind === 'DISCUSSION') &&
         (show !== 'sessions' || t.kind === 'SESSION') &&
         (show !== 'announcements' || t.kind === 'ANNOUNCEMENT'),
@@ -158,11 +160,10 @@ export async function createThread(input: NewThread): Promise<{ id: string }> {
   if (input.kind !== 'DISCUSSION' && input.kind !== 'SESSION' && input.kind !== 'ANNOUNCEMENT') {
     throw new DiscussionError(400, 'Pick a type.');
   }
-  let courseCode: string | null = null;
-  if (input.kind !== 'ANNOUNCEMENT') {
-    courseCode = (input.courseCode ?? '').trim().toUpperCase();
-    if (!COURSE_CODE.test(courseCode)) throw new DiscussionError(400, 'Use a course code like CS301.');
-  }
+  // Discussions and sessions need a course; an announcement may name one (or be college-wide).
+  const courseCode: string | null = (input.courseCode ?? '').trim().toUpperCase() || null;
+  if (input.kind !== 'ANNOUNCEMENT' && !courseCode) throw new DiscussionError(400, 'Use a course code like CS301.');
+  if (courseCode && !COURSE_CODE.test(courseCode)) throw new DiscussionError(400, 'Use a course code like CS301.');
   let startsAt: string | null = null;
   let place: string | null = null;
   if (input.kind === 'SESSION') {

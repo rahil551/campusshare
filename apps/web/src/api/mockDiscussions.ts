@@ -7,7 +7,7 @@ export type MockThread = {
   id: string;
   collegeId: string;
   kind: ThreadKind;
-  courseCode: string | null; // discussions and sessions
+  courseCode: string | null; // discussions and sessions; optional for announcements
   title: string;
   body: string;
   authorId: string;
@@ -55,8 +55,11 @@ type Person = (typeof P)[keyof typeof P];
 
 const NOT_A_SESSION = { startsAt: null, place: null, goingOthers: 0 };
 
-const announcement = (id: string, collegeId: string, who: Person, minutesAgo: number, title: string, body: string): MockThread => ({
-  id, collegeId, kind: 'ANNOUNCEMENT', courseCode: null, title, body, ...who, createdAt: ago(minutesAgo), ...NOT_A_SESSION,
+// courseCode: the course it's about, or null for the whole college.
+const announcement = (
+  id: string, collegeId: string, who: Person, minutesAgo: number, title: string, body: string, courseCode: string | null = null,
+): MockThread => ({
+  id, collegeId, kind: 'ANNOUNCEMENT', courseCode, title, body, ...who, createdAt: ago(minutesAgo), ...NOT_A_SESSION,
 });
 
 const discussion = (id: string, collegeId: string, courseCode: string, who: Person, minutesAgo: number, title: string, body: string): MockThread => ({
@@ -88,10 +91,12 @@ const X = 'c-example';
 export const mockThreads: MockThread[] = [
   announcement('d1', C, P.rao, 2 * D,
     'DBMS end-sem syllabus: units 1 to 5',
-    'The end-sem exam covers units 1 to 5. Transactions and concurrency control (unit 6) will not be asked.\n\nPost any doubts about the syllabus as a reply here, so everyone sees the answer.'),
+    'The end-sem exam covers units 1 to 5. Transactions and concurrency control (unit 6) will not be asked.\n\nPost any doubts about the syllabus as a reply here, so everyone sees the answer.',
+    'CS301'),
   announcement('d2', C, P.nair, 5 * H,
     'Computer Networks lab 4 deadline moved to Monday',
-    'Lab 4 (socket programming) is now due on Monday at 5 pm. Submit through the usual form. No further extensions.'),
+    'Lab 4 (socket programming) is now due on Monday at 5 pm. Submit through the usual form. No further extensions.',
+    'CS303'),
   discussion('d3', C, 'CS302', P.arjun, 26 * H,
     'Why does SJF need to know burst times in advance?',
     "In the notes, Shortest Job First picks the process with the smallest next CPU burst. But how can the scheduler know the burst before the process runs? Isn't that impossible in a real OS?"),

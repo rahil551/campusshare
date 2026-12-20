@@ -99,6 +99,27 @@ export type Role = Profile['role'];
 // ANNOUNCEMENT: anyone, for everyone, pinned at the top of the board.
 export type ThreadKind = 'DISCUSSION' | 'SESSION' | 'ANNOUNCEMENT';
 
+// A course's official exam, published by the college (not a student's own reminder).
+export type CourseExam = {
+  kind: 'END_SEM' | 'MID_SEM';
+  date: string; // 'YYYY-MM-DD'
+  time: string; // 'HH:MM', 24 h; may be empty
+  room: string; // may be empty
+  notes: string; // syllabus and format, e.g. "Units 1 to 5. 3 hours, 100 marks."; may be empty
+};
+
+// One course at the student's college. Unknown details are null and simply not shown.
+export type Course = {
+  code: string; // e.g. CS301
+  name: string; // e.g. "Database Management Systems"
+  subject: string; // the Library subject, for colours and filters
+  programme: Programme | null;
+  yearOfStudy: number | null;
+  teacher: string | null;
+  studentCount: number | null;
+  exam: CourseExam | null;
+};
+
 // The extra details of a study session.
 export type SessionInfo = {
   startsAt: string; // ISO
@@ -116,7 +137,7 @@ export type PostAuthor = {
 export type ThreadSummary = {
   id: string;
   kind: ThreadKind;
-  courseCode: string | null; // discussions and sessions
+  courseCode: string | null; // discussions and sessions; optional for announcements
   title: string;
   excerpt: string;
   session: SessionInfo | null; // study sessions only
@@ -145,7 +166,7 @@ export type Thread = ThreadSummary & {
 
 export type NewThread = {
   kind: ThreadKind;
-  courseCode?: string; // required for discussions and sessions, ignored for announcements
+  courseCode?: string; // required for discussions and sessions, optional for announcements
   title: string;
   body: string;
   startsAt?: string; // sessions only: ISO, in the future

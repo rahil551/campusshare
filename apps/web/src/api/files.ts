@@ -13,7 +13,7 @@ const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 // college from the session, so no college ever sees another college's files.
 // Live mode: sign-in is real, but files don't go through the BFF yet, so every screen
 // shows the demo college's sample files until the file routes are added.
-function demoCollege() {
+export function demoCollege() {
   return LIVE ? MOCK_COLLEGES[0] : currentCollege();
 }
 
@@ -68,6 +68,17 @@ export async function countNewPastPapers(): Promise<number> {
   await delay(200);
   const since = Date.now() - WEEK_MS;
   return libraryFiles().filter((f) => isPastPaper(f) && Date.parse(f.createdAt) > since).length;
+}
+
+// Later: GET /api/courses/:code/files
+// The course's files the student can see, most downloaded this week first (newest when equal).
+export async function listCourseFiles(code: string): Promise<CrunchItem[]> {
+  await delay(300);
+  const newest = (a: CrunchItem, b: CrunchItem) => b.createdAt.localeCompare(a.createdAt);
+  return libraryFiles()
+    .filter((f) => f.courseCode === code)
+    .map(withDownloads)
+    .sort((a, b) => b.downloads - a.downloads || newest(a, b));
 }
 
 // Later: GET /api/files/mine

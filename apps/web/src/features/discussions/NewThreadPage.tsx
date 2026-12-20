@@ -68,10 +68,9 @@ export default function NewThreadPage() {
     e.preventDefault();
     const code = courseCode.trim().toUpperCase();
     const next: Errors = {};
-    if (!announcement) {
-      if (!code) next.courseCode = 'Enter the course code.';
-      else if (!COURSE_CODE.test(code)) next.courseCode = 'Use a course code like CS301: 2 to 4 letters, then 3 digits.';
-    }
+    // Discussions and sessions need a course; for an announcement it's optional.
+    if (!code && !announcement) next.courseCode = 'Enter the course code.';
+    else if (code && !COURSE_CODE.test(code)) next.courseCode = 'Use a course code like CS301: 2 to 4 letters, then 3 digits.';
     let startsAt: string | undefined;
     if (isSession) {
       if (!date) next.date = 'Pick the date.';
@@ -94,7 +93,7 @@ export default function NewThreadPage() {
     create.mutate(
       {
         kind,
-        courseCode: announcement ? undefined : code,
+        courseCode: code || undefined,
         title: title.trim(),
         body: body.trim(),
         startsAt,
@@ -161,33 +160,31 @@ export default function NewThreadPage() {
           </p>
         </fieldset>
 
-        {!announcement && (
-          <div className="space-y-1.5">
-            <label htmlFor="d-course" className={ui.label}>
-              Course code
-            </label>
-            <input
-              id="d-course"
-              value={courseCode}
-              onChange={(e) => {
-                setCourseCode(e.target.value.toUpperCase());
-                setErrors((x) => ({ ...x, courseCode: undefined }));
-              }}
-              placeholder="CS301"
-              autoComplete="off"
-              autoCapitalize="characters"
-              maxLength={7}
-              aria-invalid={errors.courseCode ? true : undefined}
-              aria-describedby={errors.courseCode ? 'd-course-error' : undefined}
-              className={`${ui.input} sm:max-w-48`}
-            />
-            {errors.courseCode && (
-              <p id="d-course-error" className={ui.error}>
-                {errors.courseCode}
-              </p>
-            )}
-          </div>
-        )}
+        <div className="space-y-1.5">
+          <label htmlFor="d-course" className={ui.label}>
+            Course code{announcement && <span className="font-medium text-muted"> (optional: leave empty for the whole college)</span>}
+          </label>
+          <input
+            id="d-course"
+            value={courseCode}
+            onChange={(e) => {
+              setCourseCode(e.target.value.toUpperCase());
+              setErrors((x) => ({ ...x, courseCode: undefined }));
+            }}
+            placeholder="CS301"
+            autoComplete="off"
+            autoCapitalize="characters"
+            maxLength={7}
+            aria-invalid={errors.courseCode ? true : undefined}
+            aria-describedby={errors.courseCode ? 'd-course-error' : undefined}
+            className={`${ui.input} sm:max-w-48`}
+          />
+          {errors.courseCode && (
+            <p id="d-course-error" className={ui.error}>
+              {errors.courseCode}
+            </p>
+          )}
+        </div>
 
         {isSession && (
           <div className="grid gap-5 sm:grid-cols-2">

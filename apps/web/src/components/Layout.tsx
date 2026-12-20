@@ -14,7 +14,7 @@ import { ui } from '../ui';
 // Achievements from Tools).
 const links: { to: string; label: string; end?: boolean; alsoFor?: string[] }[] = [
   { to: '/', label: 'Home', end: true },
-  { to: '/library', label: 'Library', alsoFor: ['/files'] },
+  { to: '/library', label: 'Library', alsoFor: ['/files', '/courses'] },
   { to: '/crunch', label: 'Exam Crunch' },
   { to: '/revise', label: 'Revise' },
   { to: '/discuss', label: 'Discussions' },

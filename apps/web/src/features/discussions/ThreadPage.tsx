@@ -107,7 +107,15 @@ function ThreadView({ thread: t }: { thread: Thread }) {
       <article className={`mt-3 p-5 sm:p-7 ${ui.card}`} aria-labelledby="thread-title">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className={`${chipBase} ${KIND[t.kind].chip}`}>{KIND[t.kind].label}</span>
-          {t.courseCode && <span className={`${chipBase} border-ink bg-white tabular-nums`}>{t.courseCode}</span>}
+          {t.courseCode && (
+            <Link
+              to={`/courses/${t.courseCode}`}
+              aria-label={`Course page for ${t.courseCode}`}
+              className={`${chipBase} border-ink bg-white tabular-nums hover:bg-mist ${ui.focus}`}
+            >
+              {t.courseCode}
+            </Link>
+          )}
         </div>
         <h1 id="thread-title" className="mt-4 text-[26px] leading-[1.12] font-extrabold tracking-tight text-pretty wrap-anywhere sm:text-[30px]">
           {t.title}
