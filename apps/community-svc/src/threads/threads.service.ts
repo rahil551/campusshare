@@ -90,7 +90,7 @@ export class ThreadsService {
       data: {
         collegeId: user.collegeId,
         kind: dto.kind,
-        courseCode: dto.kind === 'DISCUSSION' ? dto.courseCode!.toUpperCase() : null,
+        courseCode: dto.courseCode?.toUpperCase() || null,
         title: dto.title.trim(),
         body: dto.body.trim(),
         authorId: user.id,
