@@ -195,6 +195,22 @@ Each step is one commit, so `git log` shows the same story.
       sample, until real AI is connected (`src/api/ai.ts`).
     - **Study sessions** in Discussions: a third post type with a date, time and place that people join.
     - The design's emoji are drawn with the app's line icons, and college names come from the profile.
+21. **Four Library and Upload helpers** (ideas agreed on 20 Dec 2026):
+    - **Paper type on cards:** end-sem and mid-sem papers get a black tag, notes an outlined one,
+      so past papers stand out while scrolling.
+    - **Exam banner:** when one of your exams (added on Home) is 14 days away or closer, the
+      Library says e.g. "DBMS end-sem in 5 days · 1 past paper for CS301" with **Show them**, or
+      **Ask for them** when there are none. Otherwise the "past papers added this week" note shows.
+    - **Ask for it:** a Library search with no results offers **Ask for it in Discussions**. The new
+      post opens with the course code (taken from the search) and a title filled in. These travel as
+      router state, not in the URL, so what a student typed never lands in history or logs
+      (`src/features/discussions/prefill.ts`).
+    - **Duplicate check on Upload:** for an end-sem or mid-sem paper, once the course code and year
+      are filled in, files with the same course, year and type are listed ("shared by …" or "you
+      uploaded it") with an **Open in a new tab** link. It never blocks the upload. Notes aren't
+      checked, since one course has many different notes.
+    - The mockups' wording was kept truthful on purpose: no invented page counts, "S3 storage" rather
+      than "Amazon S3" until production storage is confirmed, real counts, and line icons, not emoji.
 
 ## Connecting the real backend
 
