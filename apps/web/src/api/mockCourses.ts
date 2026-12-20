@@ -3,7 +3,8 @@
 // examples for the demo colleges, not real timetables.
 import type { Course } from '../types';
 
-export type MockCourse = Course & { collegeId: string };
+// teacherId: the user id of the course's teacher (mock.ts / mockDiscussions.ts people).
+export type MockCourse = Omit<Course, 'taughtByMe' | 'canManage'> & { collegeId: string; teacherId: string | null };
 
 const C = 'c-nitm';
 
@@ -16,6 +17,7 @@ export const mockCourses: MockCourse[] = [
     programme: 'BTECH',
     yearOfStudy: 2,
     teacher: 'Dr. Kavita Rao',
+    teacherId: 't1',
     studentCount: 64,
     // Matches the teacher's syllabus announcement in mockDiscussions.ts.
     exam: {
@@ -34,6 +36,7 @@ export const mockCourses: MockCourse[] = [
     programme: 'BTECH',
     yearOfStudy: 2,
     teacher: null,
+    teacherId: null,
     studentCount: null,
     exam: null,
   },
@@ -45,6 +48,7 @@ export const mockCourses: MockCourse[] = [
     programme: 'BTECH',
     yearOfStudy: 2,
     teacher: 'Prof. Sunita Nair',
+    teacherId: 't2',
     studentCount: null,
     exam: null,
   },
@@ -56,6 +60,7 @@ export const mockCourses: MockCourse[] = [
     programme: 'BTECH',
     yearOfStudy: 1,
     teacher: null,
+    teacherId: null,
     studentCount: null,
     exam: null,
   },
@@ -67,6 +72,7 @@ export const mockCourses: MockCourse[] = [
     programme: 'BTECH',
     yearOfStudy: 2,
     teacher: null,
+    teacherId: null,
     studentCount: null,
     exam: null,
   },

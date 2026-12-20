@@ -2,6 +2,7 @@
 // when the BFF is ready, only this file changes.
 import type { Access, CrunchItem, DocType, FileItem } from '../types';
 import { canSee } from '../audience';
+import { isTeacher } from '../roles';
 import { UnauthorizedError } from './errors';
 import { currentCollege, MOCK_COLLEGES, mockDownloadedByMe, mockFiles, mockWeeklyDownloads, mockUser } from './mock';
 import { LIVE } from './mode';
@@ -59,7 +60,9 @@ export async function listPublicFiles(filters: PublicFilters = {}): Promise<Crun
     )
     .map(withDownloads);
   const newest = (a: CrunchItem, b: CrunchItem) => b.createdAt.localeCompare(a.createdAt);
-  return items.sort(filters.sort === 'downloads' ? (a, b) => b.downloads - a.downloads || newest(a, b) : newest);
+  const byChosenSort = filters.sort === 'downloads' ? (a: CrunchItem, b: CrunchItem) => b.downloads - a.downloads || newest(a, b) : newest;
+  // Teachers' official material first, then the chosen sort.
+  return items.sort((a, b) => Number(b.official) - Number(a.official) || byChosenSort(a, b));
 }
 
 // Later: GET /api/files/public/stats -> how many past papers the student can see that
@@ -78,7 +81,8 @@ export async function listCourseFiles(code: string): Promise<CrunchItem[]> {
   return libraryFiles()
     .filter((f) => f.courseCode === code)
     .map(withDownloads)
-    .sort((a, b) => b.downloads - a.downloads || newest(a, b));
+    // Teachers' official material first, then the most downloaded.
+    .sort((a, b) => Number(b.official) - Number(a.official) || b.downloads - a.downloads || newest(a, b));
 }
 
 // Later: GET /api/files/mine
@@ -129,6 +133,8 @@ export function uploadFile(
           ownerId: mockUser().id,
           ownerName: mockUser().displayName,
           ...input,
+          // A teacher's upload is official material.
+          official: isTeacher(mockUser().role),
           originalName: file.name,
           sizeBytes: file.size,
           mimeType: file.type || 'application/octet-stream',

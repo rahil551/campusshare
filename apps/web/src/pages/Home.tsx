@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { listCrunch } from '../api/files';
+import { listCourses } from '../api/courses';
 import { getMe } from '../api/me';
 import ExamsDialog from '../components/ExamsDialog';
-import { FireIcon, PinIcon, PlusIcon } from '../components/icons';
+import { ArrowRightIcon, CalendarIcon, FireIcon, MessageIcon, PinIcon, PlusIcon } from '../components/icons';
 import { ordinal, programmeLabel, yearOfStudy } from '../audience';
 import { daysUntil, formatExamDate, formatTime, useExams } from '../exams';
 import { timeAgo } from '../format';
@@ -12,6 +13,9 @@ import { useRevise } from '../revise';
 import { ui } from '../ui';
 import { useThreads } from '../features/discussions/api';
 import { roleBadge } from '../features/discussions/labels';
+import { NEW_POST_PATH } from '../features/discussions/prefill';
+import type { NewPostPrefill } from '../features/discussions/prefill';
+import { isTeacher } from '../roles';
 import type { Profile } from '../types';
 
 // "Dr. Kavita Rao" -> "Kavita", "Priya Sharma" -> "Priya"
@@ -66,6 +70,7 @@ export default function Home() {
       </div>
 
       <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        {isTeacher(me.data.role) && <TeachingCard />}
         <NextExamCard exams={exams.upcoming} onEdit={() => setEditingExams(true)} />
         <RevisionCard email={me.data.email} />
         <CrunchCard />
@@ -307,6 +312,76 @@ function AnnouncementCard() {
             Go to Discussions
           </Link>
         </p>
+      )}
+    </section>
+  );
+}
+
+// Teachers only: the courses they teach, each with its exam and quick actions.
+function TeachingCard() {
+  const courses = useQuery({ queryKey: ['courses', 'list'], queryFn: listCourses });
+  const mine = (courses.data ?? []).filter((c) => c.taughtByMe);
+
+  if (courses.isPending) {
+    return <div className={`h-40 lg:col-span-2 ${ui.skeleton}`} aria-busy="true" aria-label="Loading your courses" />;
+  }
+
+  return (
+    <section aria-labelledby="teaching-title" className={`p-6 lg:col-span-2 ${ui.card}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="teaching-title" className="text-[13px] font-bold tracking-wider text-muted uppercase">
+          Courses you teach
+        </h2>
+        <Link to="/courses" className={`text-sm ${ui.link}`}>
+          All courses
+        </Link>
+      </div>
+      {courses.isError ? (
+        <p className="mt-3 text-muted">Couldn't load your courses.</p>
+      ) : mine.length === 0 ? (
+        <p className="mt-3 text-muted">No courses list you as their teacher yet.</p>
+      ) : (
+        <ul className="mt-3 divide-y-[1.5px] divide-mist">
+          {mine.map((c) => {
+            const days = c.exam ? daysUntil(c.exam) : -1;
+            const announce: NewPostPrefill = { courseCode: c.code, kind: 'ANNOUNCEMENT' };
+            return (
+              <li key={c.code} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
+                <div className="min-w-0 flex-1 basis-56">
+                  <p className="font-extrabold wrap-anywhere">
+                    {c.code} · {c.name}
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[13px] text-muted">
+                    <span className="flex items-center gap-1">
+                      <CalendarIcon className="h-3.5 w-3.5" />
+                      {c.exam && days >= 0
+                        ? `${c.exam.kind === 'END_SEM' ? 'End-sem' : 'Mid-sem'} ${formatExamDate(c.exam.date)}`
+                        : 'No exam set'}
+                    </span>
+                    <span>
+                      {c.fileCount} {c.fileCount === 1 ? 'file' : 'files'} · {c.discussionCount}{' '}
+                      {c.discussionCount === 1 ? 'discussion' : 'discussions'}
+                    </span>
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    to={NEW_POST_PATH}
+                    state={announce}
+                    className={`${ui.buttonSmall} border-[1.5px] border-ink bg-white text-ink hover:bg-mist`}
+                  >
+                    <MessageIcon className="h-4 w-4" />
+                    Post announcement
+                  </Link>
+                  <Link to={`/courses/${c.code}`} className={`${ui.buttonSmall} bg-ink text-white hover:bg-ink/85`}>
+                    Open course
+                    <ArrowRightIcon className="h-4 w-4" />
+                  </Link>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );

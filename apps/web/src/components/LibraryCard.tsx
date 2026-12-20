@@ -8,6 +8,7 @@ import { useDownload } from '../download';
 import { ui } from '../ui';
 import ReviseButton from './ReviseButton';
 import VisibilityChip from './VisibilityChip';
+import OfficialBadge from './OfficialBadge';
 import { DownloadIcon, FireIcon } from './icons';
 
 type CardFile = Pick<
@@ -18,6 +19,7 @@ type CardFile = Pick<
   | 'courseCode'
   | 'year'
   | 'docType'
+  | 'official'
   | 'ownerName'
   | 'sizeBytes'
   | 'originalName'
@@ -69,6 +71,7 @@ export default function LibraryCard({ file, preview = false }: { file: CardFile;
               {docTypeLabel(file.docType)}
             </span>
           )}
+          {file.official && <OfficialBadge />}
         </div>
         <h2 className="mt-1 text-lg leading-snug font-extrabold wrap-anywhere">
           {preview ? (

@@ -3,17 +3,18 @@
 // end up in browser history or server logs.
 import { COURSE_CODE, TITLE_MAX } from '../../api/discussions';
 
-export type NewPostPrefill = { courseCode?: string; title?: string };
+export type NewPostPrefill = { courseCode?: string; title?: string; kind?: 'ANNOUNCEMENT' };
 
 // For <Link to={NEW_POST_PATH} state={...}>.
 export const NEW_POST_PATH = '/discuss/new';
 
 // Reads router state safely: anything unexpected is ignored.
-export function readPrefill(state: unknown): { courseCode: string; title: string } {
+export function readPrefill(state: unknown): { courseCode: string; title: string; announcement: boolean } {
   const s = (state ?? {}) as Record<string, unknown>;
   const code = typeof s.courseCode === 'string' ? s.courseCode.trim().toUpperCase() : '';
   const title = typeof s.title === 'string' ? s.title.trim().slice(0, TITLE_MAX) : '';
-  return { courseCode: COURSE_CODE.test(code) ? code : '', title };
+  // Only a request: the form still offers Announcement only to teachers.
+  return { courseCode: COURSE_CODE.test(code) ? code : '', title, announcement: s.kind === 'ANNOUNCEMENT' };
 }
 
 // "Looking for past papers: CS301, 2024" from what the student searched for.

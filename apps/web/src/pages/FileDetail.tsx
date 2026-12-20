@@ -5,6 +5,7 @@ import { deleteFile, getFile, setAccess } from '../api/files';
 import { getRevisionPack } from '../api/ai';
 import { getMe } from '../api/me';
 import VisibilityChip from '../components/VisibilityChip';
+import OfficialBadge from '../components/OfficialBadge';
 import AudiencePicker from '../components/AudiencePicker';
 import ReviseButton from '../components/ReviseButton';
 import LoadError from '../components/LoadError';
@@ -84,7 +85,10 @@ function FileCardLarge({ file, ready }: { file: CrunchItem; ready: boolean }) {
     <article className="overflow-hidden rounded-[28px] border-[1.5px] border-ink bg-white">
       <header className={`border-b-[1.5px] border-ink p-6 sm:p-8 ${tone.bg} ${tone.text}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className={`rounded-full px-3 py-1 text-xs font-bold ${tone.pillBg} ${tone.pillText}`}>{file.subject}</span>
+          <span className="flex flex-wrap items-center gap-2">
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${tone.pillBg} ${tone.pillText}`}>{file.subject}</span>
+            {file.official && <OfficialBadge onColour />}
+          </span>
           <VisibilityChip access={file} />
         </div>
         <p className="mt-6 text-[13px] font-extrabold tracking-wider uppercase opacity-90">

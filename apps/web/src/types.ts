@@ -34,6 +34,8 @@ export type FileItem = {
   audience: Audience;
   status: 'PENDING' | 'READY';
   docType: DocType;
+  // Uploaded by a teacher: shown with a "From your teacher" badge and listed first.
+  official: boolean;
   createdAt: string;
 };
 
@@ -117,6 +119,8 @@ export type Course = {
   teacher: string | null;
   studentCount: number | null;
   exam: CourseExam | null;
+  taughtByMe: boolean; // the signed-in person is this course's teacher
+  canManage: boolean; // may set the exam and post course announcements (its teacher, or an admin)
 };
 
 export type PostAuthor = {

@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { BODY_MAX, COURSE_CODE, DiscussionError, TITLE_MAX } from '../../api/discussions';
+import { listCourses } from '../../api/courses';
+import { getMe } from '../../api/me';
 import PageHeader from '../../components/PageHeader';
+import Select from '../../components/Select';
+import { isTeacher } from '../../roles';
 import { ArrowLeftIcon } from '../../components/icons';
 import { useCollegeName } from '../../college';
 import { useToast } from '../../toast';
@@ -25,7 +30,7 @@ const KINDS: ThreadKind[] = ['DISCUSSION', 'ANNOUNCEMENT'];
 
 const HINTS: Record<ThreadKind, string> = {
   DISCUSSION: 'About one course: ask something or share a resource.',
-  ANNOUNCEMENT: 'For everyone. Pinned at the top of the board.',
+  ANNOUNCEMENT: 'For a course you teach, or the whole college. Pinned at the top of the board.',
 };
 
 const PLACEHOLDERS: Record<ThreadKind, string> = {
@@ -39,21 +44,31 @@ export default function NewThreadPage() {
   const collegeName = useCollegeName();
   const create = useCreateThread();
 
-  // Anyone can post either type.
-  // "Ask for it" from the Library opens with the course code and a title filled in.
+  // Anyone can start a discussion; only teachers (and admins) can post announcements,
+  // for a course they teach or the whole college. The server checks this too.
+  // "Ask for it" from the Library opens with the course code and a title filled in;
+  // a teacher's "Post announcement" opens with Announcement and the course chosen.
+  const me = useQuery({ queryKey: ['me'], queryFn: getMe });
+  const teacher = isTeacher(me.data?.role);
+  const courses = useQuery({ queryKey: ['courses', 'list'], queryFn: listCourses, enabled: teacher });
+  const myCourses = (courses.data ?? []).filter((c) => c.canManage);
+  const kinds: ThreadKind[] = teacher ? KINDS : ['DISCUSSION'];
+
   const location = useLocation();
   const [prefill] = useState(() => readPrefill(location.state));
-  const [kind, setKind] = useState<ThreadKind>('DISCUSSION');
+  const [kind, setKind] = useState<ThreadKind>(prefill.announcement && teacher ? 'ANNOUNCEMENT' : 'DISCUSSION');
   const announcement = kind === 'ANNOUNCEMENT';
 
   const [courseCode, setCourseCode] = useState(prefill.courseCode);
+  // An announcement's course must be one the teacher teaches; anything else means the whole college.
+  const announcementCourse = myCourses.some((c) => c.code === courseCode) ? courseCode : '';
   const [title, setTitle] = useState(prefill.title);
   const [body, setBody] = useState('');
   const [errors, setErrors] = useState<Errors>({});
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const code = courseCode.trim().toUpperCase();
+    const code = (announcement ? announcementCourse : courseCode).trim().toUpperCase();
     const next: Errors = {};
     // Discussions need a course; for an announcement it's optional.
     if (!code && !announcement) next.courseCode = 'Enter the course code.';
@@ -102,10 +117,11 @@ export default function NewThreadPage() {
       </div>
 
       <form onSubmit={submit} noValidate className={`mt-6 space-y-6 p-5 sm:p-6 ${ui.card}`}>
+        {kinds.length > 1 && (
         <fieldset>
           <legend className={`${ui.label} mb-2`}>Type</legend>
           <div className="flex flex-wrap gap-2">
-            {KINDS.map((k) => (
+            {kinds.map((k) => (
               <label
                 key={k}
                 className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] border-ink px-4 text-[15px] font-bold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink ${
@@ -132,32 +148,57 @@ export default function NewThreadPage() {
             {HINTS[kind]}
           </p>
         </fieldset>
+        )}
 
-        <div className="space-y-1.5">
-          <label htmlFor="d-course" className={ui.label}>
-            Course code{announcement && <span className="font-medium text-muted"> (optional: leave empty for the whole college)</span>}
-          </label>
-          <input
-            id="d-course"
-            value={courseCode}
-            onChange={(e) => {
-              setCourseCode(e.target.value.toUpperCase());
-              setErrors((x) => ({ ...x, courseCode: undefined }));
-            }}
-            placeholder="CS301"
-            autoComplete="off"
-            autoCapitalize="characters"
-            maxLength={7}
-            aria-invalid={errors.courseCode ? true : undefined}
-            aria-describedby={errors.courseCode ? 'd-course-error' : undefined}
-            className={`${ui.input} sm:max-w-48`}
-          />
-          {errors.courseCode && (
-            <p id="d-course-error" className={ui.error}>
-              {errors.courseCode}
-            </p>
-          )}
-        </div>
+        {announcement ? (
+          <div className="space-y-1.5">
+            <label htmlFor="d-course" className={ui.label}>
+              For
+            </label>
+            <Select
+              id="d-course"
+              value={announcementCourse}
+              onChange={(e) => setCourseCode(e.target.value)}
+              className="sm:max-w-96"
+            >
+              <option value="">The whole college</option>
+              {myCourses.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code} · {c.name}
+                </option>
+              ))}
+            </Select>
+            {courses.isSuccess && myCourses.length === 0 && (
+              <p className={ui.hint}>No courses list you as their teacher, so this goes to the whole college.</p>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <label htmlFor="d-course" className={ui.label}>
+              Course code
+            </label>
+            <input
+              id="d-course"
+              value={courseCode}
+              onChange={(e) => {
+                setCourseCode(e.target.value.toUpperCase());
+                setErrors((x) => ({ ...x, courseCode: undefined }));
+              }}
+              placeholder="CS301"
+              autoComplete="off"
+              autoCapitalize="characters"
+              maxLength={7}
+              aria-invalid={errors.courseCode ? true : undefined}
+              aria-describedby={errors.courseCode ? 'd-course-error' : undefined}
+              className={`${ui.input} sm:max-w-48`}
+            />
+            {errors.courseCode && (
+              <p id="d-course-error" className={ui.error}>
+                {errors.courseCode}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between gap-3">

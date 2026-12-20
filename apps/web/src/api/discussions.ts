@@ -3,6 +3,8 @@
 // the person always come from the session, never from the request.
 import type { NewThread, PostAuthor, Profile, Reply, Role, Thread, ThreadSummary } from '../types';
 import { getMe } from './me';
+import { manageableCourseCodes } from './courses';
+import { isTeacher } from '../roles';
 import { MOCK_COLLEGES } from './mock';
 import { mockReplies, mockThreads } from './mockDiscussions';
 import type { MockReply, MockThread } from './mockDiscussions';
@@ -126,8 +128,8 @@ export async function getThread(id: string): Promise<Thread | null> {
 }
 
 // Later: POST /api/discussions -> 201 { id }
-// Anyone can post either type. A discussion needs a course code; an announcement may
-// name a course or be for the whole college.
+// Anyone can start a discussion (it needs a course code). Only teachers (and admins) can
+// post an announcement: for the whole college, or for a course they teach.
 export async function createThread(input: NewThread): Promise<{ id: string }> {
   const viewer = await getMe();
   await delay(400);
@@ -142,6 +144,12 @@ export async function createThread(input: NewThread): Promise<{ id: string }> {
   const courseCode: string | null = (input.courseCode ?? '').trim().toUpperCase() || null;
   if (input.kind !== 'ANNOUNCEMENT' && !courseCode) throw new DiscussionError(400, 'Use a course code like CS301.');
   if (courseCode && !COURSE_CODE.test(courseCode)) throw new DiscussionError(400, 'Use a course code like CS301.');
+  if (input.kind === 'ANNOUNCEMENT') {
+    if (!isTeacher(viewer.role)) throw new DiscussionError(403, 'Only teachers can post announcements.');
+    if (courseCode && !manageableCourseCodes().has(courseCode)) {
+      throw new DiscussionError(403, 'You can post announcements only for courses you teach.');
+    }
+  }
   const t: MockThread = {
     id: `d${Date.now()}`,
     collegeId: collegeOf(viewer),

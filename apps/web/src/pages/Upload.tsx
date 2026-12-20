@@ -16,6 +16,7 @@ import PageHeader from '../components/PageHeader';
 import Select from '../components/Select';
 import { AlertIcon, ArrowRightIcon, CheckIcon, FileIcon, UploadIcon, XIcon } from '../components/icons';
 import { ui } from '../ui';
+import { isTeacher } from '../roles';
 import type { Access, DocType } from '../types';
 
 const PRIVATE: Access = { visibility: 'PRIVATE', audience: EVERYONE };
@@ -191,6 +192,8 @@ export default function Upload() {
     // No tag on the preview until a type is picked.
     docType: docType || ('OTHER' as const),
     ownerName: me.data?.displayName ?? 'You',
+    // A teacher's upload will be official material, so the preview shows the badge.
+    official: isTeacher(me.data?.role),
     sizeBytes: file?.size ?? 0,
     createdAt: openedAt.toISOString(),
     originalName: file?.name ?? 'file',

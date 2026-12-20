@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
-import { getCourse } from '../api/courses';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CourseError, EXAM_NOTES_MAX, EXAM_ROOM_MAX, getCourse, setCourseExam } from '../api/courses';
 import { listCourseFiles } from '../api/files';
 import { useThreads } from '../features/discussions/api';
 import { chipBase, KIND } from '../features/discussions/labels';
@@ -10,6 +10,7 @@ import { NEW_POST_PATH } from '../features/discussions/prefill';
 import type { NewPostPrefill } from '../features/discussions/prefill';
 import LoadError from '../components/LoadError';
 import ReviseButton from '../components/ReviseButton';
+import OfficialBadge from '../components/OfficialBadge';
 import { ArrowLeftIcon, CalendarIcon, FileIcon, FireIcon, MessageIcon, PinIcon, PlusIcon, UploadIcon, UserIcon, UsersIcon } from '../components/icons';
 import NotFound from './NotFound';
 import { daysUntil, formatExamDate, formatTime } from '../exams';
@@ -17,6 +18,7 @@ import { formatSize, timeAgo } from '../format';
 import { ordinal, programmeLabel } from '../audience';
 import { fileKind, subjectTone } from '../styles';
 import { ui } from '../ui';
+import { useToast } from '../toast';
 import type { Course, CourseExam, CrunchItem, ThreadSummary } from '../types';
 
 type Tab = 'files' | 'discussions' | 'announcements' | 'exam';
@@ -141,7 +143,7 @@ export default function CoursePage() {
                 failed={threads.isError}
                 onRetry={() => threads.refetch()}
                 empty={`No discussions for ${c.code} yet.`}
-                newPost
+                newPost="discussion"
               />
             )}
             {tab === 'announcements' && (
@@ -152,6 +154,7 @@ export default function CoursePage() {
                 failed={threads.isError}
                 onRetry={() => threads.refetch()}
                 empty={`No announcements for ${c.code} yet.`}
+                newPost={c.canManage ? 'announcement' : undefined}
               />
             )}
             {tab === 'exam' && <ExamTab course={c} />}
@@ -166,6 +169,25 @@ export default function CoursePage() {
               </h2>
               <p className="mt-2 text-xl leading-snug font-extrabold">{examWhen(c.exam)}</p>
               {c.exam.notes && <p className="mt-2 text-white/85">{c.exam.notes}</p>}
+            </section>
+          )}
+          {!examUpcoming && c.canManage && (
+            <section aria-labelledby="set-exam-title" className="rounded-[28px] border-[1.5px] border-dashed border-ink bg-mist/60 p-6">
+              <h2 id="set-exam-title" className="font-extrabold">
+                No upcoming exam set
+              </h2>
+              <p className="mt-1 text-sm text-muted">Set the date, time and room so your students see it.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('exam');
+                  tabRefs.current.exam?.focus();
+                }}
+                className={`mt-4 ${ui.outline}`}
+              >
+                <CalendarIcon className="h-5 w-5" />
+                Set exam
+              </button>
             </section>
           )}
           {announcements[0] && <SideThread thread={announcements[0]} tone="announcement" />}
@@ -196,7 +218,15 @@ function CourseHeader({
   return (
     <header className={`mt-2 rounded-[28px] border-[1.5px] border-ink p-6 sm:p-8 ${tone.bg} ${tone.text}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${tone.pillBg} ${tone.pillText}`}>{c.subject}</span>
+        <span className="flex flex-wrap items-center gap-2">
+          <span className={`rounded-full px-3 py-1 text-xs font-bold ${tone.pillBg} ${tone.pillText}`}>{c.subject}</span>
+          {c.taughtByMe && (
+            <span className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-ink bg-white px-3 py-1 text-xs font-bold text-ink">
+              <UserIcon className="h-3.5 w-3.5" />
+              You teach this course
+            </span>
+          )}
+        </span>
         {c.exam && days >= 0 && (
           <span className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-white px-3 py-1 text-[13px] font-bold text-ink">
             <CalendarIcon className="h-4 w-4" />
@@ -296,6 +326,11 @@ function FilesTab({
               <Link to={`/files/${f.id}`} className={`rounded font-extrabold wrap-anywhere hover:underline ${ui.focus}`}>
                 {f.title}
               </Link>
+              {f.official && (
+                <span className="ml-2 align-middle">
+                  <OfficialBadge />
+                </span>
+              )}
               <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted">
                 <span>{f.ownerName}</span>
                 <span aria-hidden="true">·</span>
@@ -326,7 +361,7 @@ function ThreadsTab({
   failed,
   onRetry,
   empty,
-  newPost = false,
+  newPost,
 }: {
   code: string;
   items: ThreadSummary[];
@@ -334,13 +369,14 @@ function ThreadsTab({
   failed: boolean;
   onRetry: () => void;
   empty: string;
-  newPost?: boolean;
+  newPost?: 'discussion' | 'announcement';
 }) {
-  const prefill: NewPostPrefill = { courseCode: code };
+  const prefill: NewPostPrefill =
+    newPost === 'announcement' ? { courseCode: code, kind: 'ANNOUNCEMENT' } : { courseCode: code };
   const startLink = newPost ? (
     <Link to={NEW_POST_PATH} state={prefill} className={ui.outline}>
       <PlusIcon className="h-5 w-5" />
-      New post for {code}
+      {newPost === 'announcement' ? `New announcement for ${code}` : `New post for ${code}`}
     </Link>
   ) : undefined;
 
@@ -378,7 +414,26 @@ function ThreadsTab({
 }
 
 function ExamTab({ course: c }: { course: Course }) {
-  if (!c.exam) return <Empty>No exam date has been published for {c.code} yet.</Empty>;
+  const [editing, setEditing] = useState(false);
+
+  if (editing) return <ExamEditor course={c} onDone={() => setEditing(false)} />;
+
+  const manage = c.canManage && (
+    <button type="button" onClick={() => setEditing(true)} className={ui.outline}>
+      <CalendarIcon className="h-5 w-5" />
+      {c.exam ? 'Edit exam' : 'Set exam'}
+    </button>
+  );
+
+  if (!c.exam) {
+    return (
+      <Empty action={manage || undefined}>
+        {c.canManage
+          ? `No exam is set for ${c.code}. Students see it here, on their Calendar and on the course page once you set it.`
+          : `No exam date has been published for ${c.code} yet.`}
+      </Empty>
+    );
+  }
   const days = daysUntil(c.exam);
   const rows = [
     { label: 'Exam', value: `${EXAM_KIND[c.exam.kind]} exam` },
@@ -388,14 +443,181 @@ function ExamTab({ course: c }: { course: Course }) {
     { label: 'Syllabus and format', value: c.exam.notes },
   ].filter((r) => r.value);
   return (
-    <dl className="grid gap-4 rounded-[20px] bg-mist p-5 sm:grid-cols-2">
-      {rows.map((r) => (
-        <div key={r.label} className={r.label === 'Syllabus and format' ? 'sm:col-span-2' : ''}>
-          <dt className="text-sm text-muted">{r.label}</dt>
-          <dd className="font-bold">{r.value}</dd>
+    <>
+      <dl className="grid gap-4 rounded-[20px] bg-mist p-5 sm:grid-cols-2">
+        {rows.map((r) => (
+          <div key={r.label} className={r.label === 'Syllabus and format' ? 'sm:col-span-2' : ''}>
+            <dt className="text-sm text-muted">{r.label}</dt>
+            <dd className="font-bold">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {manage && <div className="mt-4">{manage}</div>}
+    </>
+  );
+}
+
+type ExamErrors = Partial<Record<'date' | 'time', string>>;
+
+// The teacher's form for the course's official exam. The server checks they teach it.
+function ExamEditor({ course: c, onDone }: { course: Course; onDone: () => void }) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [kind, setKind] = useState<CourseExam['kind']>(c.exam?.kind ?? 'END_SEM');
+  const [date, setDate] = useState(c.exam?.date ?? '');
+  const [time, setTime] = useState(c.exam?.time ?? '');
+  const [room, setRoom] = useState(c.exam?.room ?? '');
+  const [notes, setNotes] = useState(c.exam?.notes ?? '');
+  const [errors, setErrors] = useState<ExamErrors>({});
+  const [confirmRemove, setConfirmRemove] = useState(false);
+
+  const save = useMutation({
+    mutationFn: (exam: CourseExam | null) => setCourseExam(c.code, exam),
+    onSuccess: (_course, exam) => {
+      toast(exam ? `Saved the ${c.code} exam.` : `Removed the ${c.code} exam.`);
+      onDone();
+      return queryClient.invalidateQueries({ queryKey: ['courses'] });
+    },
+  });
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const next: ExamErrors = {};
+    if (!date) next.date = 'Pick the date.';
+    setErrors(next);
+    if (next.date) {
+      document.getElementById('exam-edit-date')?.focus();
+      return;
+    }
+    save.mutate({ kind, date, time, room: room.trim(), notes: notes.trim() });
+  }
+
+  const serverError =
+    save.error instanceof CourseError ? save.error.message : save.error ? "Couldn't save. Check your connection and try again." : '';
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-5">
+      <fieldset disabled={save.isPending} className="space-y-5">
+        <fieldset>
+          <legend className={ui.label}>Exam</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {(['END_SEM', 'MID_SEM'] as const).map((k) => (
+              <label
+                key={k}
+                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-ink px-4 font-bold has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ink ${
+                  kind === k ? 'bg-ink text-white' : 'bg-white hover:bg-mist'
+                }`}
+              >
+                <input type="radio" name="exam-kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
+                {EXAM_KIND[k]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label htmlFor="exam-edit-date" className={ui.label}>
+              Date
+            </label>
+            <input
+              id="exam-edit-date"
+              type="date"
+              value={date}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setErrors((x) => ({ ...x, date: undefined }));
+              }}
+              aria-invalid={errors.date ? true : undefined}
+              aria-describedby={errors.date ? 'exam-edit-date-error' : undefined}
+              className={ui.input}
+            />
+            {errors.date && (
+              <p id="exam-edit-date-error" className={ui.error}>
+                {errors.date}
+              </p>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="exam-edit-time" className={ui.label}>
+              Time <span className="font-medium text-muted">(optional)</span>
+            </label>
+            <input id="exam-edit-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={ui.input} />
+          </div>
         </div>
-      ))}
-    </dl>
+
+        <div className="space-y-1.5">
+          <label htmlFor="exam-edit-room" className={ui.label}>
+            Room <span className="font-medium text-muted">(optional)</span>
+          </label>
+          <input
+            id="exam-edit-room"
+            value={room}
+            onChange={(e) => setRoom(e.target.value)}
+            maxLength={EXAM_ROOM_MAX}
+            placeholder="LH-2"
+            className={`${ui.input} sm:max-w-60`}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor="exam-edit-notes" className={ui.label}>
+              Syllabus and format <span className="font-medium text-muted">(optional)</span>
+            </label>
+            <span className="text-xs text-muted tabular-nums" aria-hidden="true">
+              {notes.length}/{EXAM_NOTES_MAX}
+            </span>
+          </div>
+          <textarea
+            id="exam-edit-notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            maxLength={EXAM_NOTES_MAX}
+            rows={3}
+            placeholder="Units 1 to 5. 3 hours, 100 marks."
+            className={`${ui.inputBase} rounded-2xl px-4 py-2.5 text-base`}
+          />
+        </div>
+
+        {serverError && (
+          <p role="alert" className={ui.error}>
+            {serverError}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" className={ui.primary}>
+            {save.isPending ? 'Saving…' : 'Save exam'}
+          </button>
+          <button type="button" onClick={onDone} className={ui.outline}>
+            Cancel
+          </button>
+          {c.exam && !confirmRemove && (
+            <button type="button" onClick={() => setConfirmRemove(true)} className={`ml-auto ${ui.danger}`}>
+              Remove exam
+            </button>
+          )}
+        </div>
+
+        {confirmRemove && (
+          <div role="alertdialog" aria-labelledby="remove-exam-title" className="rounded-[20px] border-[1.5px] border-pink-ink bg-pink p-4 text-pink-ink">
+            <p id="remove-exam-title" className="font-extrabold">
+              Remove the {c.code} exam?
+            </p>
+            <p className="mt-1 text-sm">Students won't see an exam date for this course until you set one again.</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <button type="button" onClick={() => save.mutate(null)} className={`${ui.button} bg-pink-ink text-white hover:bg-[#470c1e]`}>
+                Yes, remove it
+              </button>
+              <button type="button" onClick={() => setConfirmRemove(false)} className={ui.outline}>
+                Keep it
+              </button>
+            </div>
+          </div>
+        )}
+      </fieldset>
+    </form>
   );
 }
 

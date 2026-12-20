@@ -14,6 +14,7 @@ import { useCollegeName } from '../college';
 import { useDebouncedValue } from '../hooks';
 import { subjectTone } from '../styles';
 import { ui } from '../ui';
+import { isTeacher } from '../roles';
 
 const EXAM_KIND = { END_SEM: 'End-sem', MID_SEM: 'Mid-sem' } as const;
 
@@ -23,8 +24,8 @@ function inDays(days: number): string {
   return `in ${days} days`;
 }
 
-// The courses for the student's own programme and year, each opening its course page.
-// Without a programme and semester in Profile (e.g. a teacher), every course is shown.
+// Students: the courses for their own programme and year (every course until Profile has them).
+// Teachers: "Courses you teach" first, then every other course.
 export default function Courses() {
   const collegeName = useCollegeName();
   const me = useQuery({ queryKey: ['me'], queryFn: getMe });
@@ -35,7 +36,8 @@ export default function Courses() {
   // The student's programme and year of study, from Profile.
   const programme = me.data?.programme ?? null;
   const year = me.data?.semester ? yearOfStudy(me.data.semester) : null;
-  const known = programme !== null && year !== null;
+  const teacher = isTeacher(me.data?.role);
+  const known = !teacher && programme !== null && year !== null;
   const myYearLabel = known ? `${programmeLabel(programme)} ${ordinal(year)} year` : '';
 
   const all = courses.data ?? [];
@@ -48,6 +50,8 @@ export default function Courses() {
       (!known || (c.programme === programme && c.yearOfStudy === year)),
   );
   const filtered = Boolean(search);
+  const teaching = teacher ? shown.filter((c) => c.taughtByMe) : [];
+  const others = teacher ? shown.filter((c) => !c.taughtByMe) : shown;
 
   function clear() {
     setQ('');
@@ -58,9 +62,11 @@ export default function Courses() {
       <PageHeader
         title="Courses"
         description={
-          known
-            ? `Your ${myYearLabel} courses at ${collegeName}, with their files, discussions and exams.`
-            : `Every course at ${collegeName}, with its files, discussions and exam.`
+          teacher
+            ? `The courses you teach at ${collegeName}, and every other course.`
+            : known
+              ? `Your ${myYearLabel} courses at ${collegeName}, with their files, discussions and exams.`
+              : `Every course at ${collegeName}, with its files, discussions and exam.`
         }
       />
 
@@ -133,17 +139,46 @@ export default function Courses() {
                 : 'Courses appear here once your college adds them or students share files for them.'}
             </EmptyState>
           )
+        ) : teacher ? (
+          <div className="space-y-10">
+            <section aria-labelledby="teaching-title">
+              <h2 id="teaching-title" className="text-xl font-extrabold">
+                Courses you teach
+              </h2>
+              {teaching.length > 0 ? (
+                <CourseGrid courses={teaching} className="mt-4" />
+              ) : (
+                <p className="mt-2 text-muted">
+                  {filtered ? 'None of your courses match.' : 'No courses list you as their teacher yet.'}
+                </p>
+              )}
+            </section>
+            {others.length > 0 && (
+              <section aria-labelledby="other-courses-title">
+                <h2 id="other-courses-title" className="text-xl font-extrabold">
+                  Other courses
+                </h2>
+                <CourseGrid courses={others} className="mt-4" />
+              </section>
+            )}
+          </div>
         ) : (
-          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {shown.map((c) => (
-              <li key={c.code}>
-                <CourseCard course={c} />
-              </li>
-            ))}
-          </ul>
+          <CourseGrid courses={shown} />
         )}
       </div>
     </div>
+  );
+}
+
+function CourseGrid({ courses, className = '' }: { courses: CourseSummary[]; className?: string }) {
+  return (
+    <ul className={`grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ${className}`}>
+      {courses.map((c) => (
+        <li key={c.code}>
+          <CourseCard course={c} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
