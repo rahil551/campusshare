@@ -1,0 +1,67 @@
+// If user-svc's generator/datasource lines differ, use user-svc's top lines instead.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Order matters: ANNOUNCEMENT sorts after DISCUSSION, so "kind desc" puts announcements first.
+enum ThreadKind {
+  DISCUSSION
+  ANNOUNCEMENT
+}
+
+enum EventKind {
+  OFFICIAL
+  PERSONAL
+}
+
+model Thread {
+  id             String     @id @default(uuid()) @db.Uuid
+  collegeId      String     @db.Uuid
+  kind           ThreadKind
+  courseCode     String?    @db.VarChar(20)
+  title          String     @db.VarChar(150)
+  body           String     @db.VarChar(5000)
+  authorId       String     @db.Uuid
+  authorRole     String     @db.VarChar(10)
+  createdAt      DateTime   @default(now())
+  lastActivityAt DateTime   @default(now())
+  replies        Reply[]
+
+  @@index([collegeId, kind, lastActivityAt])
+}
+
+model Reply {
+  id         String    @id @default(uuid()) @db.Uuid
+  thread     Thread    @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  threadId   String    @db.Uuid
+  body       String    @db.VarChar(3000)
+  authorId   String    @db.Uuid
+  authorRole String    @db.VarChar(10)
+  createdAt  DateTime  @default(now())
+  editedAt   DateTime?
+
+  @@index([threadId, createdAt])
+}
+
+model Event {
+  id          String    @id @default(uuid()) @db.Uuid
+  collegeId   String    @db.Uuid
+  kind        EventKind
+  ownerId     String    @db.Uuid
+  title       String    @db.VarChar(150)
+  description String?   @db.VarChar(2000)
+  location    String?   @db.VarChar(150)
+  courseCode  String?   @db.VarChar(20)
+  startsAt    DateTime
+  endsAt      DateTime
+  remindedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([collegeId, startsAt])
+  @@index([ownerId, startsAt])
+}
