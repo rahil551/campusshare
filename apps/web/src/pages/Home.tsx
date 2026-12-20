@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { listCrunch } from '../api/files';
 import { getMe } from '../api/me';
+import { listRoleRequests } from '../api/roles';
 import ExamsDialog from '../components/ExamsDialog';
 import { FireIcon, PinIcon, PlusIcon } from '../components/icons';
 import { ordinal, programmeLabel, yearOfStudy } from '../audience';
@@ -25,8 +26,18 @@ function greeting(now = new Date()): string {
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
-// "NIT MEGHALAYA · B.TECH 2ND YEAR": the college, then the programme and year (or department).
+const ROLE_LABEL: Record<Profile['role'], string> = {
+  STUDENT: 'Student',
+  STAFF: 'Staff',
+  FACULTY: 'Faculty',
+  ADMIN: 'Admin',
+};
+
+// Students: "NIT MEGHALAYA · B.TECH 2ND YEAR". Others: "NIT MEGHALAYA · FACULTY · CSE".
 function eyebrow(me: Profile): string {
+  if (me.role !== 'STUDENT') {
+    return [me.college.shortName, ROLE_LABEL[me.role], me.department].filter(Boolean).join(' · ');
+  }
   const study =
     me.programme && me.semester
       ? `${programmeLabel(me.programme)} ${ordinal(yearOfStudy(me.semester))} year`
@@ -45,12 +56,8 @@ function todayChip(now = new Date()): string {
 
 export default function Home() {
   const me = useQuery({ queryKey: ['me'], queryFn: getMe });
-  const exams = useExams(me.data?.email);
-  const [editingExams, setEditingExams] = useState(false);
-
   if (!me.data) return null; // The layout shows the loading state until the profile is here.
-  const next = exams.upcoming[0];
-  const examsSoon = next !== undefined && daysUntil(next) <= 14;
+  const role = me.data.role;
 
   return (
     <div>
@@ -60,14 +67,33 @@ export default function Home() {
           <h1 className="mt-1 text-[32px] leading-tight font-extrabold tracking-tight sm:text-[38px]">
             {greeting()}, {firstName(me.data.displayName)}
           </h1>
-          <p className={ui.lead}>{examsSoon ? "Exams are coming up. Here's your plan for today." : "Here's your plan for today."}</p>
+          <p className={ui.lead}>
+            {role === 'STUDENT'
+              ? "Here's your plan for today."
+              : role === 'ADMIN'
+                ? "Here's what needs your attention."
+                : "Here's what's happening in your classes."}
+          </p>
         </div>
         <p className="rounded-full border-[1.5px] border-ink px-3.5 py-1 text-sm font-bold">{todayChip()}</p>
       </div>
 
+      {role === 'STUDENT' ? <StudentHome me={me.data} /> : <TeacherHome admin={role === 'ADMIN'} />}
+    </div>
+  );
+}
+
+// ---------------- Students ----------------
+
+function StudentHome({ me }: { me: Profile }) {
+  const exams = useExams(me.email);
+  const [editingExams, setEditingExams] = useState(false);
+
+  return (
+    <>
       <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <NextExamCard exams={exams.upcoming} onEdit={() => setEditingExams(true)} />
-        <RevisionCard email={me.data.email} />
+        <RevisionCard email={me.email} />
         <CrunchCard />
         <div className="grid content-start gap-5">
           <AnnouncementCard />
@@ -81,11 +107,170 @@ export default function Home() {
         onAdd={exams.add}
         onRemove={exams.remove}
       />
+    </>
+  );
+}
+
+// ---------------- Faculty, staff and admins ----------------
+
+function TeacherHome({ admin }: { admin: boolean }) {
+  return (
+    <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <QuickActionsCard />
+      {admin ? <PendingRequestsCard /> : <UpcomingEventsCard />}
+      {admin ? <UpcomingEventsCard /> : <CrunchCard title="What students are downloading" />}
+      <div className="grid content-start gap-5">
+        <AnnouncementCard />
+      </div>
     </div>
   );
 }
 
 const cardEyebrow = 'text-[13px] font-extrabold tracking-wider uppercase';
+
+function QuickActionsCard() {
+  const buttonOnGreen = `${ui.button} bg-emerald-ink text-white hover:bg-ink`;
+  return (
+    <section aria-labelledby="quick-actions" className="rounded-[28px] border-[1.5px] border-ink bg-emerald p-6 text-emerald-ink sm:p-7">
+      <h2 id="quick-actions" className={cardEyebrow}>
+        Reach your students
+      </h2>
+      <p className="mt-3 text-2xl font-extrabold tracking-tight">Post an update or add a date</p>
+      <p className="mt-1 font-medium">Announcements are pinned for everyone. Official events show on every student's calendar.</p>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <Link to="/discuss/new" className={buttonOnGreen}>
+          <PlusIcon className="h-5 w-5" />
+          Post announcement
+        </Link>
+        <Link to="/calendar" className={`${ui.button} border-[1.5px] border-emerald-ink hover:bg-white/25`}>
+          <PlusIcon className="h-5 w-5" />
+          Add event
+        </Link>
+        <Link to="/upload" className={`${ui.button} border-[1.5px] border-emerald-ink hover:bg-white/25`}>
+          Share course material
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function PendingRequestsCard() {
+  const pending = useQuery({ queryKey: ['admin-role-requests'], queryFn: () => listRoleRequests('PENDING') });
+  const count = pending.data?.length ?? 0;
+  const buttonOnDark = `${ui.button} bg-emerald text-emerald-ink hover:bg-[#00965f] focus-visible:outline-white`;
+
+  return (
+    <section aria-labelledby="pending-requests" className="rounded-[28px] border-[1.5px] border-ink bg-ink p-6 text-white sm:p-7">
+      <h2 id="pending-requests" className={`${cardEyebrow} text-white/70`}>
+        Faculty requests
+      </h2>
+      {pending.isPending ? (
+        <div className="mt-4 h-10 rounded-xl bg-white/10" aria-busy="true" aria-label="Loading requests" />
+      ) : pending.isError ? (
+        <p className="mt-3">Couldn't load requests.</p>
+      ) : (
+        <>
+          <p className="mt-3 text-[28px] leading-tight font-extrabold tracking-tight tabular-nums sm:text-[32px]">
+            {count === 0 ? 'All caught up' : `${count} waiting for review`}
+          </p>
+          <p className="mt-1 text-white/75">
+            {count === 0
+              ? 'No one is waiting for faculty access.'
+              : 'Check each staff ID card, then approve or reject.'}
+          </p>
+          <Link to="/admin/requests" className={`mt-5 ${buttonOnDark}`}>
+            {count === 0 ? 'Open requests' : 'Review requests'}
+          </Link>
+        </>
+      )}
+    </section>
+  );
+}
+
+type CalendarEvent = {
+  id: string;
+  kind: 'OFFICIAL' | 'PERSONAL';
+  title: string;
+  location: string | null;
+  courseCode: string | null;
+  startsAt: string;
+};
+
+async function upcomingEvents(): Promise<CalendarEvent[]> {
+  const from = new Date();
+  const to = new Date(from.getTime() + 14 * 86_400_000);
+  const res = await fetch(
+    `/api/events?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`,
+    { credentials: 'same-origin' },
+  );
+  if (!res.ok) throw new Error('Could not load events');
+  return res.json();
+}
+
+function UpcomingEventsCard() {
+  const events = useQuery({ queryKey: ['events', 'upcoming'], queryFn: upcomingEvents });
+  const list = (events.data ?? []).slice(0, 4);
+
+  return (
+    <section aria-labelledby="upcoming-events" className={`p-6 sm:p-7 ${ui.card}`}>
+      <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-mist pb-3">
+        <h2 id="upcoming-events" className="text-lg font-extrabold">
+          Next two weeks
+        </h2>
+        <Link to="/calendar" className={`text-sm ${ui.link}`}>
+          Calendar
+        </Link>
+      </div>
+      {events.isPending ? (
+        <div className="mt-4 space-y-3" aria-busy="true" aria-label="Loading events">
+          {[0, 1].map((i) => (
+            <div key={i} className={`h-12 ${ui.skeleton}`} />
+          ))}
+        </div>
+      ) : events.isError ? (
+        <p className="mt-4 text-sm">
+          Couldn't load events.{' '}
+          <button type="button" onClick={() => events.refetch()} className={ui.link}>
+            Try again
+          </button>
+        </p>
+      ) : list.length === 0 ? (
+        <p className="mt-4 text-sm text-muted">Nothing scheduled. Add an exam or deadline so students see it.</p>
+      ) : (
+        <ul className="divide-y-[1.5px] divide-mist">
+          {list.map((e) => {
+            const when = new Date(e.startsAt);
+            return (
+              <li key={e.id} className="flex items-center gap-3.5 py-3.5">
+                <div className="w-14 shrink-0 text-center leading-tight">
+                  <p className="text-[13px] font-bold text-muted uppercase">
+                    {when.toLocaleDateString('en-GB', { month: 'short' })}
+                  </p>
+                  <p className="text-xl font-extrabold tabular-nums">{when.getDate()}</p>
+                </div>
+                <div className="min-w-0 flex-1 leading-tight">
+                  <p className="font-bold wrap-anywhere">{e.title}</p>
+                  <p className="text-[13px] text-muted">
+                    {[
+                      when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+                      e.courseCode,
+                      e.location,
+                      e.kind === 'PERSONAL' ? 'Only you' : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// ---------------- Shared cards ----------------
 
 function NextExamCard({ exams, onEdit }: { exams: ReturnType<typeof useExams>['upcoming']; onEdit: () => void }) {
   const next = exams[0];
@@ -210,7 +395,7 @@ function RevisionCard({ email }: { email: string }) {
 // Same query as the Exam Crunch page with no course filter, so the two share data.
 const RANKS = ['bg-emerald text-emerald-ink', 'bg-mint text-emerald-ink', 'bg-pink text-pink-ink'];
 
-function CrunchCard() {
+function CrunchCard({ title = 'Exam Crunch this week' }: { title?: string }) {
   const crunch = useQuery({ queryKey: ['files', 'crunch', { code: '' }], queryFn: () => listCrunch() });
   const top = (crunch.data ?? []).slice(0, 3);
 
@@ -219,7 +404,7 @@ function CrunchCard() {
       <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-mist pb-3">
         <h2 id="crunch-title" className="flex items-center gap-2 text-lg font-extrabold">
           <FireIcon className="h-5 w-5 text-pink-ink" />
-          Exam Crunch this week
+          {title}
         </h2>
         <Link to="/crunch" className={`text-sm ${ui.link}`}>
           See all

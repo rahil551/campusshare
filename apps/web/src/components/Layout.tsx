@@ -12,15 +12,20 @@ import { ui } from '../ui';
 
 // `alsoFor`: other pages that belong under this item (a file opens from the Library,
 // Achievements from Tools).
-const links: { to: string; label: string; end?: boolean; alsoFor?: string[] }[] = [
+type Role = 'STUDENT' | 'STAFF' | 'FACULTY' | 'ADMIN';
+
+// `only`: the roles that see this item (everyone when left out).
+// Exam Crunch and Revise are study tools, so only students get them; Admin is for admins.
+const links: { to: string; label: string; end?: boolean; alsoFor?: string[]; only?: Role[] }[] = [
   { to: '/', label: 'Home', end: true },
   { to: '/library', label: 'Library', alsoFor: ['/files'] },
   { to: '/courses', label: 'Courses' },
-  { to: '/crunch', label: 'Exam Crunch' },
-  { to: '/revise', label: 'Revise' },
+  { to: '/crunch', label: 'Exam Crunch', only: ['STUDENT'] },
+  { to: '/revise', label: 'Revise', only: ['STUDENT'] },
   { to: '/discuss', label: 'Discussions' },
   { to: '/tools', label: 'Tools', alsoFor: ['/achievements', '/calendar'] },
   { to: '/mine', label: 'My files' },
+  { to: '/admin/requests', label: 'Admin', alsoFor: ['/admin'], only: ['ADMIN'] },
 ];
 
 export default function Layout() {
@@ -54,7 +59,7 @@ export default function Layout() {
                 className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 pb-0.5 xl:order-none xl:mx-0 xl:w-auto xl:px-0"
               >
                 <ul className="flex min-w-full gap-1 rounded-full bg-mist p-1 xl:min-w-0">
-                  {links.map((l) => {
+                    {links.filter((l) => !l.only || l.only.includes(me.data.role)).map((l) => {
                     const under = l.alsoFor?.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ?? false;
                     return (
                       <li key={l.to} className="flex-1 xl:flex-none">
